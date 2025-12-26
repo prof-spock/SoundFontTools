@@ -1,0 +1,2643 @@
+% -*- coding: utf-8 -*-
+\documentclass[titlepage,twoside,12pt,a4paper]{book}
+
+    \usepackage[T1]{fontenc}
+
+    \usepackage{chngcntr}        % ==> counterwithout
+    \usepackage[usenames]{color} % ==> color
+    \usepackage{colortbl}        % ==> cellcolor
+    \usepackage{enumitem}        % ==> ttdescription, UML lists
+    \usepackage{etoolbox}        % ==> patchcmd
+    \usepackage{fancyhdr}        % ==> fancyhead
+    \usepackage{float}           % ==> UMLFigure
+    \usepackage{graphicx}        % ==> includegraphics
+    \usepackage{listings}        % ==> listings
+    \usepackage{longtable}       % ==> longtable
+    \usepackage{mathtools}       % ==> dcases
+    \usepackage{titlesec}        % ==> titleformat
+
+    \usepackage{microtype}  % for better justification, requires later
+                            % engine of LaTeX like e.g. pdflatex
+    \usepackage{lmodern}    % scalable font
+
+%====================
+% LOCAL DEFINITIONS
+%====================
+
+    %\overfullrule=10pt
+
+    %-- TYPEWRITER HYPHENATION --
+    \DeclareFontFamily{\encodingdefault}{\ttdefault}{\hyphenchar\font=`\-}
+
+    \renewcommand*\ttdefault{pcr}
+
+    %------------
+    %-- TITLES --
+    %------------
+
+    % chapter
+    \titleformat{\chapter}
+                {\normalfont \LARGE \bfseries}
+                {\thechapter.~}
+                {0pt}
+                {\LARGE}
+
+    % this alters "before" spacing (the second length argument) to 0
+    \titlespacing*{\chapter}{0pt}{-20pt}{10pt}
+    \patchcmd{\chapter}{\thispagestyle{plain}}{\thispagestyle{fancy}}{}{}
+
+    % paragraph
+    \titleformat{\paragraph}[hang]
+                {\normalfont\normalsize\bfseries}
+                {\theparagraph}
+                {1em}
+                {}
+    \titlespacing*{\paragraph}{0pt}{1.5ex plus .5ex minus .2ex}{1em}
+
+    % subparagraph
+    \titleformat{\subparagraph}[hang]
+                {\normalfont\normalsize\slshape}
+                {\thesubparagraph}
+                {1em}
+                {}
+    \titlespacing*{\subparagraph}{0pt}{0.8ex plus .2ex minus .1ex}{0.25em}
+
+    \setcounter{secnumdepth}{3}
+    \setcounter{tocdepth}{3}
+
+    % number figures continously
+    \counterwithout{figure}{chapter}
+
+    %-----------------------
+    %-- HEADERS / FOOTERS --
+    %-----------------------
+
+    \pagestyle{fancy}
+    %--
+    \fancyhead[LE]{\slshape \rightmark}
+    \fancyhead[CE]{~}
+    \fancyhead[RE]{~}
+    \fancyhead[LO]{~}
+    \fancyhead[CO]{~}
+    \fancyhead[RO]{\slshape \leftmark}
+    %--
+    \fancyfoot[LE]{\thepage}
+    \fancyfoot[CE]{~}
+    \fancyfoot[RE]{Dr.~Thomas Tensi}
+    \fancyfoot[LO]{\sfTools, v\sfToolsVersion}
+    \fancyfoot[CO]{~}
+    \fancyfoot[RO]{\thepage}
+
+    %-- page size --
+    \renewcommand{\headrulewidth}{0.4pt}
+    \renewcommand{\footrulewidth}{0.4pt}
+    %\addtolength{\headheight}{\baselineskip}
+    \addtolength{\voffset}{-5mm}
+    \setlength{\topmargin}{0mm}
+    \setlength{\headheight}{15pt}
+    \addtolength{\headsep}{-5mm}
+    \addtolength{\textheight}{20mm}
+
+    %------------------------
+    %-- LENGTH DEFINITIONS --
+    %------------------------
+
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{5pt}
+
+    \newlength{\listingMargin}
+    \setlength{\listingMargin}{4mm}
+    \newlength{\listingWidth}
+    \setlength{\listingWidth}{\linewidth}
+    \addtolength{\listingWidth}{-2\listingMargin}
+
+    \newlength{\listingInnerFrame}
+    \setlength{\listingInnerFrame}{1mm}
+
+    %-------------------
+    %-- MISC COMMANDS --
+    %-------------------
+
+    \newcommand{\assignedTo}{\(\rightarrow\)}
+    \newcommand{\bsl}{\textbackslash}
+
+    \newcommand{\centeredExternalPicture}[2]{%
+        \begin{center}
+            \externalPicture{#1}{#2}%
+        \end{center}
+    }
+
+    \newenvironment{centeredFigure}%
+                   {\begin{figure}[tb]\begin{center}}%
+                   {\end{center}\end{figure}}
+
+    \newcommand{\doubleDash}{-\kern0.5pt-\kern0.5pt}
+    \newcommand{\embeddedCode}[1]{\textsf{#1}}
+    \newcommand{\externalPicture}[2]{%
+        \includegraphics[scale=#1]{figures/#2}%
+    }
+
+    \newcommand{\gitPluginPath}{%
+        https://github.com/prof-spock/SoundFontTools
+    }
+
+    \newcommand{\glossaryLink}[1]{\(\rightarrow\)\textit{#1}}
+    \newcommand{\hyperlink}[1]{\textsf{\small \color{blue}#1}}
+    \newcommand{\sfTools}{\textsl{SoundFontTools}}
+    \newcommand{\sfToolsVersion}{0.1}
+    \newcommand{\meta}[1]{\guillemotleft #1\guillemotright}
+    \newcommand{\nrmse}{\textsl{nrmse}}
+
+    \definecolor{standardTableHeadingBackgroundColor}{RGB}{200,200,200}
+    \definecolor{standardTableOtherBackgroundColor}{RGB}{230,230,230}
+
+    \newenvironment{standardTable}[2]%
+                   {\begin{center} \begin{tabular}{#1}
+                        \rowcolor{standardTableHeadingBackgroundColor}
+                        \hline #2\\\hline
+                   }%
+                   { \end{tabular} \end{center} }
+
+    \newcommand{\TODO}[1]{\emph{\color{red}\textbf{TODO:} #1}}
+
+    \newenvironment{ttDescription}%
+                   { \begin{description}[%
+                            style=nextline, labelwidth=0pt,
+                            itemindent=\dimexpr-5mm, leftmargin=1cm ] }
+                   { \end{description} }
+
+    \newenvironment{ttGlossary}%
+                   {\begin{description}[%
+                         style=nextline, labelwidth=0pt,
+                         itemindent=\dimexpr-5mm, leftmargin=1cm%
+                   ]}
+                   {\end{description}}
+
+    \newcommand{\vspc}{\textvisiblespace}
+
+    %-----------
+    % UML MACROS
+    %-----------
+
+    \newcommand{\UMLArrow}{\(\rightarrow\)}
+
+    \newcommand{\UMLAttribute}[3]{%
+        \item \small \texttt{#1}: \texttt{#2}\\\normalsize #3}
+
+    \newenvironment{UMLAttributesDerived}
+        {\UMLListPrefix{Attributes from Associations or Queries}}
+        {\UMLListSuffix}
+
+    \newenvironment{UMLAttributesStandard}
+        {\UMLListPrefix{Attributes}}{\UMLListSuffix}
+
+
+    \definecolor{UMLClassColor}{RGB}{255,255,192}
+    
+    \newcommand{\UMLClassDefinition}[1]{\textsl{#1}}
+
+    \newcommand{\UMLClassHeader}[1]{%
+        \subsubsection*{\fcolorbox{black}{UMLClassColor}{#1}}
+    }
+
+    \newcommand{\UMLClassHeaderAbstract}[1]{\UMLClassHeader{\textsl{#1}}}
+
+    \newcommand{\UMLEnumerationLiteral}[1]{\item \texttt{#1}}
+
+    \newenvironment{UMLEnumerationLiterals}
+        {\begingroup\footnotesize\begin{itemize}\setlength\itemsep{0pt}}
+        {\end{itemize}\endgroup}
+
+    \newcommand{\UMLFigure}[3]{%
+        \begin{figure}[H]%
+            \vspace{5mm}
+            \centeredExternalPicture{#1}{UML_Model-#2.png}%
+            \caption{UML Model --- #3}
+        \end{figure}%
+    }
+
+    \newcommand{\UMLInheritanceClause}[1]{%
+        \vspace{-3mm}(\textbf{inherits from} #1)\\
+    }
+
+    \newcommand{\UMLIntermediateHeading}[1]{\subsection*{#1}}
+
+    \newenvironment{UMLItemize}
+                   {\begin{itemize}[topsep=0pt,parsep=0pt]}
+                   {\end{itemize}}
+
+
+    \newcommand{\UMLListPrefix}[1]{%
+        \paragraph{\small #1}\begin{itemize}[label=-]\UMLPreListSkip
+    }
+
+    \newcommand{\UMLListSuffix}{\end{itemize}}
+    \newcommand{\UMLPackage}[1]{\section{#1}}
+    \newcommand{\UMLPreListSkip}{\vspace{-3mm}}
+    \newcommand{\UMLReference}[1]{\texttt{#1}}
+    \newcommand{\UMLRule}[2]{\item \small \texttt{#1}:\\\normalsize #2}
+
+    \newenvironment{UMLRules}
+        {\UMLListPrefix{Rules}}{\UMLListSuffix}
+
+    %-------------------------
+    %-- LISTING DEFINITIONS --
+    %-------------------------
+
+    \definecolor{commandLineBkgnd}  {RGB}{240,240,255}
+    \definecolor{configFileBkgnd}   {RGB}{230,250,230}
+    \definecolor{fileTextBkgnd}     {RGB}{250,250,250}
+
+    \newcommand{\listTitleBox}[1]{%
+      \colorbox{fileTitleTextBkgnd}%
+               {\parbox{\listingWidth}%
+                       {\color{fileTitleTextColor}\bf #1}%
+               }%
+    }
+
+    \lstdefinestyle{standard}
+                   {gobble=2, showspaces=false, showstringspaces=false,
+                    xleftmargin=\listingMargin,
+                    xrightmargin=\listingMargin,
+                    framexleftmargin=\listingInnerFrame,
+                    framextopmargin=\listingInnerFrame,
+                    framexrightmargin=\listingInnerFrame,
+                    framexbottommargin=\listingInnerFrame,
+                    basicstyle=\scriptsize\ttfamily}
+
+    \lstdefinelanguage{configFile}{
+        morekeywords = {INCLUDE},
+        sensitive=true,
+        morecomment=[l]{--},
+        morestring=[b]"
+    }
+
+    \def\ttlisting{\par\minipage{\linewidth}\lstset}
+    \def\endttlisting{\endminipage\par}
+
+    \lstnewenvironment{configurationFileCode}
+                      {\ttlisting{style=standard,
+                                  backgroundcolor=\color{configFileBkgnd}}}
+                      {\endttlisting}
+
+    \lstnewenvironment{commandLine}
+                      {\ttlisting{style=standard,
+                                  backgroundcolor=\color{commandLineBkgnd}}}
+                      {\endttlisting}
+
+    \lstnewenvironment{verbatimText}
+                      {\ttlisting{style=standard,
+                                  backgroundcolor=\color{fileTextBkgnd}}}
+                      {\endttlisting}
+
+%############################################################
+\begin{document}
+
+\title{\textbf{\Huge \sfTools}\\[3mm]
+       Tools for Conversion, In-Place-Renaming and Analysis
+       of SoundFonts (v\sfToolsVersion)}
+\author{Dr.~Thomas Tensi}
+\date{\today}
+\maketitle
+
+\tableofcontents
+
+\newpage
+\listoffigures
+
+% allow a more relaxed text justification
+\tolerance=500
+
+
+%=====================
+\chapter{Introduction}
+%=====================
+
+
+%-----------------
+\section{Overview}
+%-----------------
+
+The \emph{\sfTools} is an suite of several python scripts that allow
+to read, modify, analyse and write SoundFont files.
+
+They consist of
+
+\begin{itemize}
+  \item a converter from a SoundFont file to a JSON file plus wave
+        files for the samples,
+  \item a converter from a JSON file plus sample wave files to a
+        SoundFont file,
+  \item an in-place renaming utility for doing a pattern-based
+        adaptation of the sample, instrument and preset names within a
+        SoundFont file, and
+  \item a SoundFont file analyser scanning for possible optimizations
+        in a SoundFont file.
+\end{itemize}
+
+All those tools should help a SoundFont designer or someone analyzing
+existing SoundFonts.
+
+
+%---------------------------------
+\section{Outline of this Document}
+%---------------------------------
+
+This document will present how to setup and use the \sfTools.
+
+\begin{itemize}
+
+  \item Chapter~\ref{section:preliminaries} describes the installation
+        process.
+
+  \item Chapter~\ref{section:programUsage} tells how to use the
+        (command line) python programs.
+
+  \item Because things will certainly go wrong some time,
+        chapter~\ref{section:debugging} gives some hints on how to
+        trace the problem.
+
+  \item Further bibliographic information and links to the tools are
+        given in chapter~\ref{section:references}.
+
+  \item Appendix~\ref{section:glossary} gives a glossary of terms.
+
+  \item Appendix~\ref{section:configurationFileOverview} shows the
+        syntax of a configuration file used by some of the programs.
+        It consists of key-value-pairs; the keys are identifiers, but
+        the values may be a bit more complicated.
+
+  \item Appendix~\ref{section:soundFontModel} gives an overview of the
+        internal model of the SoundFont in the Unified Modeling
+        Language~\cite{reference:unifiedModelingLanguage} which is
+        reflected in the JSON representation.
+
+  \item Appendix~\ref{section:releaseChanges} lists all the release
+        changes.
+
+\end{itemize}
+
+
+%============================
+\chapter{Preliminaries}
+\label{section:preliminaries}
+%============================
+
+
+%---------------------
+\section{Requirements}
+%---------------------
+
+All the scripts are written in python and can be installed as a python
+package.  The package requires Python 3.10 or later.
+
+
+%---------------------------
+\section{Installation}
+\label{section:installation}
+%---------------------------
+
+The program is available via the Python platform PyPi, the Python
+package index.
+
+\begin{commandLine}
+  pip install soundfonttools
+\end{commandLine}
+
+Once installed the program is ready for use.  Make sure that the
+scripts directory of python
+(e.g. \embeddedCode{\meta{\ldots}/python/scripts}) is in the path for
+executables on your platform.
+
+In the site-packages directory you can find the python source files
+and two directories \embeddedCode{demo} and \embeddedCode{doc}.
+\embeddedCode{doc} contains this documentation PDF and
+\embeddedCode{demo} the demo soundfont plus the configurations files
+for the simple tests described in
+section~\ref{section:toolTestWithDemoSF}.
+
+%--------------
+\section{Build}
+%--------------
+
+You can build the tools yourself from the repository by cloning the
+GIT repository from \embeddedCode{\gitPluginPath} and building it via
+the standard python mechanisms as follows:
+
+\begin{commandLine}
+  git clone https://github.com/prof-spock/SoundFontTools
+  python -m build --wheel SoundFontTools
+  python3 -m pip install SoundFontTools/dist/xxx.whl
+\end{commandLine}
+
+
+%===========================
+\chapter{Usage}
+\label{section:programUsage}
+%===========================
+
+
+%------------------------
+\section{jsonToSoundFont}
+%------------------------
+
+The conversion from a JSON file to a SoundFont file by the program
+\embeddedCode{jsonToSoundFont} is done via the following command line:
+
+\begin{commandLine}
+  jsonToSoundFont [-h] [-l loggingFilePath] [-sf i16/i24]
+                  -i jsonFilePath -w waveFileDirectoryPath
+                  -o soundFontFilePath
+\end{commandLine}
+
+The options have the following meaning:
+\begin{ttDescription}
+
+  \item [-h]
+        makes the program show all the command line options and exit
+
+  \item [-i jsonFilePath]
+        defines the path of the JSON source file
+
+  \item [-l, \doubleDash logging\_file loggingFilePath]
+        defines the path for the logging file and activates logging
+
+  \item [-o soundFontFilePath]
+        defines path of the SoundFont destination file to be written
+
+  \item [-sf, \doubleDash sample\_format i16/i24]
+        gives the sample format for the sound font: for 'i16' samples
+        are stored in a 16-bit integer format, for 'i24' samples are
+        stored in 24-bit integer format (assuming that the SoundFont
+        version is at least 2.04)
+
+  \item [-df, \doubleDash debug\_file\_path debugFilePath]
+        defines an optional path to a JSON file showing the data
+        read into internal SoundFont model from input JSON file
+
+  \item [-w, \doubleDash wave\_file\_directory waveFileDirectoryPath]
+        defines the path to the source directory for wave files
+
+\end{ttDescription}
+
+The JSON input is read from the file given by the \embeddedCode{-i}
+option. Note that it is assumed that the file is in ASCII encoding,
+because SoundFonts may only use ASCII strings.
+
+If there are problems with the given data, error messages are written
+to stderr and \emph{no soundfont is generated}.  Otherwise the
+soundfont file specified as output via the \embeddedCode{-o} option is
+generated.
+
+For analyzing problems it is possible to specify a debug text file via
+the command line option \embeddedCode{-df}. It is filled with the text
+representation of the internal SoundFont model generated from the
+given JSON input.  Normally the input and the debug file should have
+equivalent information, although - of course -, the sequence of
+information in both files may be different.
+
+Within the generated SoundFont the chunks are ordered in canonical
+order as specified by the SoundFont
+specification~\cite{reference:soundFontSpecification}.
+
+The order of generators for a zone is key/velocity range first (if
+any), then the normal generators in numerical order from the
+specification and sample or instrument index (if any) last.
+
+The generator amounts may have optional units. It is differentiated
+whether the generators are additive or multiplicative and whether they
+are in an instrument or preset zone.
+
+The table in figure~\ref{figure:generatorKindToUnitKind} gives the
+unit kind per generator kind.
+
+\begin{centeredFigure}%
+    \begin{standardTable}%
+        {|>{\scriptsize}p{7cm}|>{\scriptsize}p{2.5cm}|>{\scriptsize}p{3.5cm}|}%
+        {\bf\normalsize Generator Kind&\bf\normalsize Unit Kind
+            &\bf\normalsize Description}
+
+        fineTune, keynumToModEnvDecay, keynumToModEnvHold,
+        keynumToVolEnvDecay, keynumToVolEnvHold, modEnvToFilterFc,
+        modEnvToPitch, modLfoToFilterFc, modLfoToPitch, vibLfoToPitch
+        & cent
+        & cents (with an interpretation depending on the
+          context)\\\hline
+
+        scaleTuning
+        & constant
+        & a constant applicable to both instruments and
+          presets\\\hline
+
+        endAddrsOffset, endAddrsCoarseOffset, endLoopAddrsCoarseOffset,
+        endLoopAddrsOffset, exclusiveClass, keynum, overridingRootKey,
+        sampleID, startAddrsCoarseOffset, startAddrsOffset,
+        startLoopAddrsCoarseOffset, startLoopAddrsOffset, velocity
+        & constantForInst
+        & a constant applicable to instruments only\\\hline
+
+        instrument
+        & constantForPrst
+        & a constant applicable to presets only\\\hline
+
+        initialFilterQ, modLfoToVolume, sustainVolEnv
+        & decibel
+        & decibels\\\hline
+
+        initialAttenuation
+        & decibelAttenuation
+        & decibel attenuation (may only take non-negative
+          values)\\\hline
+
+        freqModLFO, freqVibLFO, initialFilterFc
+        & hertz
+        & frequency in Hz\\\hline
+
+        keyRange, velRange
+        & pair
+        & a pair of two byte values from 0 to 127\\\hline
+
+        chorusEffectsSend, pan, reverbEffectsSend, sustainModEnv
+        & percent
+        & a percentage (typically from 0 to 100)\\\hline
+
+        sampleModes
+        & sampleMode
+        & sample loop mode either given as name or number (or
+          both)\\\hline
+
+        attackModEnv, attackVolEnv, decayModEnv, decayVolEnv,
+        delayModEnv, delayModLFO, delayVibLFO, delayVolEnv,
+        holdModEnv, holdVolEnv, releaseModEnv, releaseVolEnv
+        & second
+        & seconds\\\hline
+
+        coarseTune
+        & semitone
+        & semitones\\\hline
+    \end{standardTable}
+
+    \caption{Mapping from Generator Kind to Unit Kind}
+    \label{figure:generatorKindToUnitKind}
+\end{centeredFigure}
+
+The allowed strings per unit are given by the table in
+figure~\ref{figure:unitKindToString}. Note that the units strings are
+case-sensitive and that \embeddedCode{x} signifies a multiplication by
+the given factor.  A sample mode is either given as a number or a text
+or both and has no unit.
+
+\begin{centeredFigure}%
+    \def\cter{\centering\arraybackslash}
+    \begin{standardTable}%
+        {|p{4cm}|>{\cter}p{3cm}|>{\cter}p{3cm}|}%
+        {\bf Unit Kind&\bf Unit String in Instruments
+            &\bf Unit String in Presets}
+        cent               &ct   &ct   \\\hline
+        constant           &---  &---  \\\hline
+        constantForInst    &---  &n/a  \\\hline
+        constantForPrst    &n/a  &---  \\\hline
+        decibel            &dB   &dB   \\\hline
+        decibelAttenuation &dB   &dB   \\\hline
+        hertz              &Hz   &x    \\\hline
+        pair               &---  &---  \\\hline
+        percent            &\%   &\%   \\\hline
+        sampleMode         &n/a  &n/a  \\\hline
+        second             &s    &x    \\\hline
+        semitone           &st   &st   \\\hline
+    \end{standardTable}
+
+    \caption{Mapping from Unit Kind to Unit String for Instrument and
+             Preset Zones}
+    \label{figure:unitKindToString}
+\end{centeredFigure}
+
+
+%--------------------------
+\section{soundFontAnalyser}
+%--------------------------
+
+The program \embeddedCode{soundFontAnalyser} scans a SoundFont file
+for possible problems and optimizations.  This is done via the
+following command line:
+
+\begin{commandLine}
+  soundFontAnalyser [-h] [-l loggingFilePath] [-p]
+                    [-c configurationFilePath] -i soundFontFilePath
+\end{commandLine}
+
+The options have the following meaning:
+\begin{ttDescription}
+
+  \item [-c configurationFilePath]
+        (optional) path to the configuration file containing settings
+        for activating or deactivating rules (with its syntax described
+        in appendix~\ref{section:configurationFileOverview})
+
+  \item [-h]
+        makes the program show all the command line options and exit
+
+  \item [-l loggingFilePath]
+        (optional) path for the logging file and activates logging
+
+  \item [-i soundFontFilePath]
+        path to the SoundFont file to be checked
+
+  \item [-p]
+        tells to format output in a pretty-printed and human-readable
+        style
+
+\end{ttDescription}
+
+The program analyses the SoundFont given and writes the analysis
+results to the standard output.
+
+It is assumed that the SoundFont file is structurally correct; there
+are no provisions to analyse a damaged SoundFont.
+
+The following rules are checked:
+\begin{itemize}
+
+  \item \textbf{rules for samples:}
+
+    \begin{itemize}
+
+        \item \texttt{sampleOverrides:}
+              checks whether some identical generator settings in all
+              usages within instruments can be moved to the sample
+              definition itself
+
+    \end{itemize}
+
+  \item \textbf{rules for instruments:}
+
+    \begin{itemize}
+
+        \item \texttt{instrumentGlobalZone:}
+              checks whether identical generator values from
+              non-global zones can be moved to the instrument global
+              zone (when they occur in more than one zone)
+
+        \item \texttt{instrumentModulators:}
+              checks whether generator values in non-global zones of an
+              instrument can be approximated by a modulator (see below)
+
+        \item \texttt{instrumentOverrides:}
+              checks whether some identical generator settings in all
+              usages within presets can be moved to the instrument
+              definition itself
+
+    \end{itemize}
+
+  \item \textbf{rules for presets:}
+
+    \begin{itemize}
+
+        \item \texttt{presetGlobalZone:}
+              checks whether identical generator values from
+              non-global zones can be moved to the preset global zone
+              (when they occur in more than one zone)
+
+        \item \texttt{presetModulators:}
+              checks whether generator values in non-global zones of an
+              instrument can be approximated by a modulator (see below)
+
+    \end{itemize}
+
+\end{itemize}
+
+Normally all rules are checked on all applicable kinds of generators.
+But one can selectively disable rules or generator kinds checked in a
+rule via a configuration file given by the \embeddedCode{-c} option.
+
+The configuration file contains two kinds of variables: variables
+defining the checking of a rule and variables excluding specific
+generator kinds per rule.
+
+Disabling a rule is done via a boolean-valued variable called
+\embeddedCode{rule\_\meta{rule name}\_isActive}. For example, to
+deactivate the checking of the \embeddedCode{presetModulators} rule,
+the configuration file should have a line:
+\begin{configurationFileCode}
+  rule_presetModulators_isActive = false
+\end{configurationFileCode}
+
+Disabling certain generator kinds for a rule is done via a list-valued
+variable called \embeddedCode{rule\_\meta{rule name}\_excludedGeneratorKindList}. For example, to deactivate
+the checking \embeddedCode{overridingRootKey} and
+\embeddedCode{startLoopAddrsOffset} in the
+\embeddedCode{sampleOverrides} rule, the configuration file should
+have a line:
+\begin{configurationFileCode}
+  rule_sampleOverrides_excludedGeneratorKindList =
+     [ "overridingRootKey", "startLoopAddrsOffset" ]
+\end{configurationFileCode}
+
+The distribution contains a demo configuration file containing all
+rules and also the generator kinds those rules will be applied to.
+
+
+%..............................
+\subsection{Modulator Analysis}
+%..............................
+
+The analyser tries to find out whether data points in several zones
+may either be approximated by a modulator function with the velocity
+or with the key value as input.
+
+There are several caveats:
+\begin{itemize}
+
+    \item The interplay between generator values in defaults, global
+          zones, non-global zones, instruments and presets is quite
+          complicated and cannot be easily captured in single function
+          analyses.
+
+    \item The zones may be overlapping and/or non-consecutive and may
+          be defined by both key range and velocity range.  Although
+          modulators may have two parameters practically only either
+          key or velocity can be used for some modulator.  Hence an
+          arbitrary two-dimensional function cannot be modelled.
+
+    \item It is not clear what the exact definition of the curve kinds
+          ``concave'' and ``convex'' is.  The
+          specification~\cite{reference:soundFontSpecification} gives
+          a nonsensical formula, while its images resemble circle
+          quadrants; hence the analyser assumes such functions for the
+          curve fitting.  There is a slight difference between the
+          log-based concave definition in FluidSynth
+          \begin{displaymath}
+              y = \begin{dcases}
+                      \frac{-200\cdot 2}{960\cdot \log 10}
+                      \cdot \log \left( \frac{127 - x}{127} \right)
+                      & \mbox{if~} x \in \{1,\ldots, 127\}\\
+                      0 & \mbox{if~} x = 0\\
+                  \end{dcases}
+          \end{displaymath}
+          and the circle-quadrant-based concave definition used by the
+          analyser
+          \begin{displaymath}
+              y = \sqrt{1 - \left(1 - \frac{x}{128} \right)^2}
+                  \mbox{,~if~} x \in \{0,\ldots, 127\}
+          \end{displaymath}
+          (the same holds for convex).
+          Figure~\ref{figure:concaveFunctions} show the differences
+          for the concave functions.
+
+          Note that the sonic differences between those functions
+          should be minor, hence the analyser sticks to the
+          circle-quadrant interpretation of the specification.
+
+    \item The analyser currently cannot handle a combination of two
+          modulators for a single generator for key number and key
+          velocity even for a well-behaved two-dimensional function.
+          It assumes that some generator value either depends on the
+          key number but not at all on the velocity or vice versa.
+          This covers many situations in SoundFonts, but could be
+          improved.
+
+\end{itemize}
+
+\begin{centeredFigure}
+    \centeredExternalPicture{0.8}{concaveFunctions.png}
+    \caption{Concave Functions in FluidSynth and SoundFontAnalyser}
+    \label{figure:concaveFunctions}
+\end{centeredFigure}
+
+
+%--
+\subsubsection{Modulation Functions}
+%--
+
+In the result file the analyser describes the modulator function by
+its settings \embeddedCode{destination},
+\embeddedCode{controllerKind}, \embeddedCode{isUnipolar},
+\embeddedCode{isAscending}, \embeddedCode{curveKind},
+\embeddedCode{factor}, \embeddedCode{isAbsolute} and
+\embeddedCode{offset}.  The first six values can directly be used in
+the modulator, the offset has to be added to the current value of that
+generator in the global zone (if possible).
+
+Additionally a comparison is done between the values given in the
+zones and the values provided by the modulator in the center of those
+zones.  Note that there typically is some deviation between those
+values and, of course, the modulator function is \emph{not a staircase
+function}, but a continous function on the controller value.
+
+To ensure that only reasonable modulators are recommended by the
+analysis, one can specify a bound for the ``normalized mean square
+error'' \nrmse\ which is mathematically defined by
+\begingroup\makeatletter
+    \def\f@size{10}\check@mathfonts
+    \begin{displaymath}
+        \nrmse = \frac{mse(S, M)}{\textsl{Var}(S)}
+        \textbf{ with }
+        \textsl{mse(S, M)} = \frac{\sqrt{\sum_i{(s_i - m_i)^2}}}{n}
+        \textbf{ with }
+        \textsl{Var}(S) = \frac{\sum_i{(s_i - \bar{s})^2}}{n}
+    \end{displaymath}
+\endgroup
+assuming that the set \(S=\{s_i\}, i\in\{1,\ldots,n\}\) are the
+function values and the set \(M=\{m_i\}, i\in\{1,\ldots,n\}\) the
+estimates.
+
+In our case \(S\) are the staircase values and \(M\) is the
+approximation by the modulator.  So to calculate the \nrmse\ one
+considers each generator value \(i\) from zero to 127 and subtracts
+the staircase value and the modulator value and squares the result;
+then all those squares are summed up and the square root of that sum
+is taken.  The result gives a measure of the distance between the two
+functions.
+
+Finally that value is divided by the standard deviation of the
+staircase values.  This scales the \nrmse\ appropriately, because, for
+example, an average distance of 1.0 between staircase function and
+modulator would be bad for a staircase function ranging from -2.0 to
+2.0 while it is totally acceptable for a staircase function ranging
+from -50 to 50.
+
+It is possible to define the maximum acceptable \nrmse\ in the
+configuration file by the variable
+\embeddedCode{maximumNormalizedRootMeanSquareError}, for example, by:
+\begin{configurationFileCode}
+  maximumNormalizedRootMeanSquareError = 0.3
+\end{configurationFileCode}
+
+This allows some minor deviation of the modulator value from the
+manual staircase setting and is a good starting point for the analysis
+(and is also the default value).
+
+Note that because the analyser analyses the staircase function given
+by manual values along its complete domain, the recommended modulator
+function approximates that function \textbf{broadly}.  When the error
+range specified is large, individual deviations in the function values
+between approximation and desired value may be significant.  In that
+case either a smaller error bound should be given or some adaptation
+of the staircase function should be done such that the analyser might
+find a more convincing fit.
+
+
+%--
+\subsubsection{Projection to One-Dimensional Functions}
+%--
+
+As mentioned before the analyser does not do a two-dimensional
+analysis of the zones with respect to both key and velocity range.
+Instead it finds out whether some generator value is either dependent
+on key num only (and independent on velocity) or vice versa.
+
+This is done by slicing the two-dimensional generator function in each
+of the dimensions and comparing whether the resulting one-dimensional
+functions are more or less equal.
+
+There is a configuration value for that called
+\embeddedCode{comparisonMarginForOneDFunctions} that gives the maximum
+acceptable deviation per value.
+
+So a setting of
+\begin{configurationFileCode}
+  comparisonMarginForOneDFunctions = 0.2
+\end{configurationFileCode}
+tells that a value may differ by at most 20\% from some reference
+value (which is also the default).
+
+\begin{centeredFigure}
+    \centeredExternalPicture{0.8}{oneDFunctionComparison.png}
+    \caption{Comparison of Projected One-Dimensional Generator Value
+             Functions with 20\% Error Margin}
+    \label{figure:oneDFunctionComparison}
+\end{centeredFigure}
+
+Figure~\ref{figure:oneDFunctionComparison} shows the approach for an
+example: we have eight key range zones and obviously three velocity
+ranges are defined for those zones.  The first velocity (``range A'')
+gives the reference value for the other two: when the generator value
+for an other velocity zone for the same key range differs by at most
+the margin given, the function values are considered ``equal''.  As
+one can see when looking at the functions values of the ranges, this
+holds for all intervals.
+
+Technically all those x-intervals are expanded to single x-values
+before comparison; hence the analyser can cope with different
+intervals.
+
+
+%--
+\subsubsection{Example Analysis}
+\label{section:exampleModulatorAnalysis}
+%--
+
+Let us assume that a manually defined function for
+\embeddedCode{generatorXYZ} is given as shown in
+figure~\ref{figure:oneDFunctionComparison}.  Previous analysis has
+shown that it does mostly only depend on the key number (as indicated
+in the figure).
+
+So we can use the following mapping from the key num intervals to
+generator values as:
+\begin{center}
+    \scriptsize
+    \newcommand{\pair}[2]{\textbf{#1..#2}}%
+    \begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+        \hline
+        \pair{0}{18}& \pair{19}{35}& \pair{36}{56}& \pair{57}{63}
+        & \pair{64}{74}& \pair{75}{87}& \pair{88}{104}
+        & \pair{105}{115}& \pair{116}{127}\\
+        \hline
+        2& 18& 24& 26& 27& 28& 31& 38& 55\\
+        \hline
+    \end{tabular}
+\end{center}
+
+Analysis for that function shows that the best fit can be achieved by
+assuming that it is a bipolar function (with domain (-1,1)).
+
+Linear regression for the different curve kinds give the following
+results (internally!):
+
+\newcommand{\lineHeader}[1]{
+    \cellcolor{standardTableHeadingBackgroundColor}\textbf{#1}}
+\begin{standardTable}%
+    {|r|c|c|c|c|}%
+    {\textbf{curve:}&\textbf{linear}&\textbf{concave}&\textbf{convex}
+                    &\textbf{switch}}
+    \lineHeader{factor:}& 22.029 & 42.350 & 13.685 &  9.656\\\hline
+    \lineHeader{offset:}& 25.922 & 26.081 & 25.857 & 25.750\\\hline
+    \lineHeader{nrmse:} & 0.382 & \textbf{0.288} & 0.582 & 0.710\\\hline
+\end{standardTable}
+
+The analyser gives a diagnostic with the approximation function
+parameters and a comparison for the mid points of the original
+staircases.  For that situation ---~slightly reformatted, because it
+is a single line in the analysis file~--- the result is:\nopagebreak
+\begin{verbatimText}
+  data for generator kind 'generatorXYZ' can be provided by a global modulator
+  (controllerKind = 'key', isUnipolar = False, isAscending = True,
+  curveKind = concave, factor = 42.350 (=> 42), isAbsolute = False)
+  and offset = 26.081;
+  with an overall function distance of 0.2875,
+  new function = {
+       0..18  :  5.386  (for 2.000),  19..35  : 18.286 (for 18.000),
+      36..56  : 24.371 (for 24.000),  57..63  : 25.998 (for 26.000),
+      64..74  : 26.210 (for 27.000),  75..87  : 27.602 (for 28.000),
+      88..104 : 31.755 (for 31.000), 105..115 : 38.986 (for 38.000),
+     116..127 : 49.173 (for 55.000)
+\end{verbatimText}
+
+\begin{centeredFigure}
+    \centeredExternalPicture{0.8}{functionApproximation.png}
+    \caption{Approximation of Staircase Generator Value Function}
+    \label{figure:functionApproximation}
+\end{centeredFigure}
+
+So the concave function wins by a small margin as can be seen in
+figure~\ref{figure:functionApproximation}. The red line represents the
+original staircase function, the green line the concave modulator
+function.  The other curve kinds are not far off (especially the
+linear function), but the concave function captures the flat gradient
+in the center very well.
+
+Now one is able to remove the manual entries for the generator and
+replace them by a global modulator for that destination generator as
+follows:
+\begin{itemize}
+
+    \item Since the controller is identified to be
+          \embeddedCode{controllerKind = 'Key'}, the first modulator
+          source is \textbf{Note-On Key Number}.
+
+    \item The function transforming that modulator source into the
+          multiplication node is characterized by
+          \embeddedCode{isUnipolar = False, isAscending = True,
+          curveKind = concave}. This means we select a
+          \textbf{bipolar, ascending and concave}\footnote{By the way
+          note the visual similarity of the symbol to
+          figure~\ref{figure:functionApproximation}} transformation
+          curve, i.e.
+          \centeredExternalPicture{0.5}{transformationCurve.png}
+
+    \item The second modulator source is a \textbf{No controller, = 1},
+          providing a no-op partner for the multiplication.
+
+    \item The modulation amount is given by
+          \embeddedCode{factor = 42.350 (=> 42)}, hence a \textbf{42}
+          is entered.
+
+    \item Because the analysis shows that
+          \embeddedCode{isAbsolute = False}, the outgoing
+          transformation is a \textbf{no operation}.
+
+    \item The affected generator destination is given as
+          \textbf{generatorXYZ}.
+      
+    \item Finally we have ensure that \embeddedCode{offset = 26.081} is
+          taken care of: the value of 26.081 is \textbf{added to the
+          current value in the global zone of generatorXYZ}.
+
+\end{itemize}
+
+
+%------------------------
+\section{soundFontToJSON}
+%------------------------
+
+The conversion from a SoundFont to a JSON file by the program
+\embeddedCode{soundFontToJSON} is done via the following command line:
+
+\begin{commandLine}
+  soundFontToJSON [-h] [-l loggingFilePath] [-w waveFileDirectoryPath]
+                  [-idx uuid/nat] [-sn i/n] [-sf i16/i32/f32]
+                  -i soundFontFilePath
+\end{commandLine}
+
+The options have the following meaning:
+\begin{ttDescription}
+
+  \item [-h, \doubleDash help]
+        makes the program show all the command line options and exit
+
+  \item [-i soundFontFilePath]
+        defines the path to the SoundFont source file to be converted
+
+  \item [-l, \doubleDash logging\_file loggingFilePath]
+        defines the path for the logging file and activates logging
+
+  \item [-w, \doubleDash wave\_file\_directory waveFileDirectoryPath]
+        defines the path to the destination directory for wave files;
+        if this option is not set, only the plain JSON output is
+        produced
+
+  \item [-idx, \doubleDash indexing\_kind uuid/nat]
+        tells the kind of identification indexing kind for all
+        objects: 'uuid' generates unique identification indices, 'nat'
+        numbers the objects with natural numbers starting at zero
+
+  \item [-sn, \doubleDash sample\_naming i/n]
+        tells the naming conventions for the wave file names (if they
+        are generated): 'i' uses the sample identification, 'n' uses
+        the sample name
+
+  \item [-sf, \doubleDash sample\_format n/i16/i24/i32]
+        gives the sample format of the wave files (if they are
+        generated): 'i16' is a 16-bit integer format, 'i24' is a
+        24-bit integer format, 'i32' a 32-bit integer format; 'n'
+        stands for the native format (either i16 or i24 depending on
+        the SoundFont version)
+
+\end{ttDescription}
+
+The JSON output is written to the standard output and can be
+redirected to a JSON file.
+
+Within the JSON output the generators are ordered in the order of the
+Polyphone SoundFont Editor~\cite{reference:polyphoneEditor} (for an
+easier comparison).  Also the units as given in
+figure~\ref{figure:unitKindToString} are used for the generator
+amounts.
+
+Normally all the elements (samples, instruments, presets) are indexed
+numerically, which means that a sample has``SHDR'' followed by a
+five-digit number as its identification while instruments and
+presets have ``INST'' and ``PHDR'' respectively.
+
+This is fine for most purposes, but for example, when you want to
+merge generated JSON files somehow, it is helpful to produce unique
+identifications for the elements which are twelve-digit hexadecimal
+numbers.  You can specify this by setting the \embeddedCode{-idx} flag
+to \embeddedCode{uuid}.  Note that those identifications change for
+each conversion, hence the same objects in a SoundFont do not have
+identical unique identifications across different conversions.
+
+When the wave files are generated, their format is specified via the
+\embeddedCode{--sf} flag.  Default is \embeddedCode{n} where the
+destination format depends on whether there is a sm24 chunk in the
+SoundFont: when it is there , the sample format is 24-bit; otherwise
+it is 16-bit.  But it is also possible to explicitly specify the
+sample format.
+
+The names of the wave files are generated from the sample names.  When
+identical names are used for different samples, the generation of wave
+files is skipped. Normally each sample has its own wave file, but
+linked samples are combined into the left and right channel of a
+single stereo file (when their sample rates are identical).
+
+
+%--------------------------------
+\section{soundFontInPlaceRenamer}
+%--------------------------------
+
+The in-place renaming of sample, instrument and preset names in a
+SoundFont by the program \embeddedCode{soundFontInPlaceRenamer} is
+done via the following command line:
+
+\begin{commandLine}
+  soundFontInPlaceRenamer [-h] [-l loggingFilePath]
+                           -c configurationFilePath soundFontFilePath
+\end{commandLine}
+
+The options have the following meaning:
+\begin{ttDescription}
+
+  \item [-h]
+        makes the program show all the command line options and exit
+
+  \item [-l loggingFilePath]
+        path for the logging file and activates logging
+
+  \item [-c configurationFilePath]
+        path to the configuration file containing the renaming
+        information (with its syntax described in
+        appendix~\ref{section:configurationFileOverview})
+
+  \item [soundFontFilePath]
+        path to the SoundFont file to be adapted
+
+\end{ttDescription}
+
+The configuration contains replacement definitions for sample names,
+instrument names and preset names and global replacements.
+
+A replacement definition uses a regular expression (in Python
+notation) as a pattern and a replacement text.  Those replacements are
+defined within four variables of the configuration file:
+\embeddedCode{globalNameReplacementMap},
+\embeddedCode{sampleNameReplacementMap},
+\embeddedCode{instrumentNameReplacementMap}, and
+\embeddedCode{presetNameReplacementMap}.
+
+For example the following variable definition for instruments defines
+two replacements:
+
+\begin{configurationFileCode}
+  instrumentNameReplacementMap = "{"
+      "'^Guitar Feedback'   : 'GTR: Feedback',"
+      "'^(\w+) Sax'         : 'REE: Sax \1'"
+      "'^(Tubular) (Bells)' : 'CRP: \2 \1'"
+  "}"
+\end{configurationFileCode}
+
+The first one replaces any instrument name prefix ``Guitar\vspc
+Feedback'' by ``GTR:\vspc Feedback''.
+
+The second one uses a so-called group to capture parts of the string
+and replaces any instrument name with suffix ``\vspc Sax'' by
+``REE:\vspc Sax\vspc'' followed by the prefix captured in the group
+(signified by \embeddedCode{\bsl 1} for the \textbf{first group}). For
+example, ``Alto\vspc Sax'' would be replaced by ``REE:\vspc Sax\vspc
+Alto'', because ``Alto'' would be captured as the first group.
+\embeddedCode{\bsl w+} stands for a sequence of word characters, which
+are letters and digits, but no blanks.
+
+The third one matches a string starting with ``Tubular Bells'',
+captures the first word in group 1 and the second in group 2, prefixes
+them by ``CRP:'' and exchanges the words. Hence e.g. ``Tubular Bells
+1'' would be replaced by ``CRP: Bells Tubular 1''.
+
+Note that the caret in all patterns is required; otherwise also
+occurences of those strings \textbf{within an instrument name} would
+be replaced accordingly.
+
+A more detailed description of Python patterns can be found in the
+Python documentation~\cite{reference:pythonRegExp}.
+
+The replacements defined in the four variables mentioned above are
+applied as follows to the sample, instrument and preset names and in
+the given order:
+\begin{center}
+    \footnotesize
+    \begin{tabular}{ll}
+        sample names:
+        &\embeddedCode{globalNameReplacementMap},
+         \embeddedCode{sampleNameReplacementMap}\\
+
+        instrument names:
+        &\embeddedCode{globalNameReplacementMap},
+         \embeddedCode{instrumentNameReplacementMap}\\
+
+        preset names:
+        &\embeddedCode{globalNameReplacementMap},
+         \embeddedCode{presetNameReplacementMap}\\
+
+    \end{tabular}
+\end{center}
+
+Note that in general \emph{the order of replacements is significant}
+because the algorithm checks all patterns and applies the replacement
+upon each match.  There is only one pass through the pattern list per
+name string, hence the process terminates.
+
+The distribution contains a demo replacement configuration file and a
+demo SoundFont file for experimentation.
+
+
+%------------------------------------------------
+\vfill\pagebreak
+\section{Using the Tools with the Demo SoundFont}
+\label{section:toolTestWithDemoSF}
+%------------------------------------------------
+
+The following section gives some hints on how to use the tools by
+using the enclosed demo soundfont, which you can find in the demo
+directory.
+
+Note that this soundfont is \emph{not at all helpful for music
+production}: it is simply used for the demonstration of the tools.
+
+
+%.............................................................
+\paragraph{Doing some In-Place-Renaming in the Demo SoundFont}
+%.............................................................
+
+There is a simple configuration file for renaming a soundfont called
+\embeddedCode{sFInPlaceRenamer\_demo.cfg}.  Because we want to use the
+demo soundfont for other commands, we copy it first to a soundfont for
+renaming e.g. called \embeddedCode{test.sf2}.
+
+Then the renaming command is called as:
+\begin{commandLine}
+  soundFontInPlaceRenamer -c sFInPlaceRenamer_demo.cfg test.sf2
+\end{commandLine}
+
+One can check whether the renamings have been done by opening
+\embeddedCode{test.sf2} in a SoundFont editor, e.g. in Polyphone.
+
+
+%................................................
+\paragraph{Converting the Demo SoundFont to JSON}
+%................................................
+
+First you will have to prepare some directory for storing the wave
+files, e.g. the directory \embeddedCode{/tmp/soundfontsamples}.
+
+We use a 16-bit format for the sample wave files, take the sample
+names directly as file names and want to have the natural number
+indices as identifications for all objects.
+
+\begin{commandLine}
+  soundFontToJSON -w /tmp/soundfontsamples -idx nat -sn n -sf i16
+                  -i demoSoundFont.sf2 >demoSoundFont.json
+\end{commandLine}
+
+
+%........................................................
+\paragraph{Converting the JSON File to Another SoundFont}
+%........................................................
+
+Now we reverse the process.
+
+We use the wave files from the above wave file directory and want a 16
+bit sample storage in the soundfont.  For testing we also write the
+representation of the internal model to another JSON file.
+
+This leads to the following command:
+\begin{commandLine}
+  jsonToSoundFont  -i demoSoundFont.json -df otherSoundFont.json
+                   -o otherSoundFont.sf2 -w /tmp/soundfontsamples -sf i16
+\end{commandLine}
+
+When comparing \embeddedCode{demoSoundFont.sf2} and
+\embeddedCode{otherSoundFont.sf2} they should be identical.
+
+Also the JSON text representations \embeddedCode{demoSoundFont.json}
+and \embeddedCode{otherSoundFont.json} should be identical.
+
+
+%...............................................
+\paragraph{Analyzing the SoundFont for Problems}
+%...............................................
+
+The demo soundfont can easily be analysed for problems via the
+soundfont analyser as follows (using a configuration file and with a
+human readable output):
+\begin{commandLine}
+  soundFontAnalyser demoSoundFont.sf2 -c sFAnalyser_demo.cfg -p
+                    >demoSFAnalysis.txt
+\end{commandLine}
+
+The analysis should reveal several problems.  You will find out, that
+the modulator analysis for generator kind 'modEnvToPitch'' in
+instrument `Test Modulator V'' is exactly the analysis as described in
+section~\ref{section:exampleModulatorAnalysis}.
+
+
+%========================
+\chapter{Debugging}
+\label{section:debugging}
+%========================
+
+The script suite consists of several complex tools and typically
+something goes wrong.  Oftentimes the script issues some error
+message, but how can you find out what really went wrong?
+
+When logging had been activated via the \embeddedCode{-l} option on
+the command-line, the first place to look is that logging file.  It
+does a very fine-grained tracing of the relevant function calls;
+searching in that file should give you some indication about the
+error.
+
+The logging module does an entry-exit-logging and although this file
+generation slows down processing extremely, it helps to understand
+problems in case of errors.  Figure~\ref{figure:loggingFile} shows how
+a logging file looks like.
+
+\begin{centeredFigure}
+  \centeredExternalPicture{0.5}{sfTools-loggingFile.png}
+  \caption{Example for Logging File Extract from
+           SoundFontInPlaceRenamer}
+  \label{figure:loggingFile}
+\end{centeredFigure}
+
+Every non-trivial function is logged there at least twice with
+timestamps: ``>>'' indicates the entry of that function (possibly with
+information on the argument values), ``<<'' the exit of that function
+(possibly with the return value) and ``--'' indicates some
+intermediate information during the function processing.  The logging
+data is hierarchical, hence you can see the function call structure in
+this file precisely.
+
+But note that logging files might get very large, typically in the
+tens or even hundreds of megabytes range, depending on the size of the
+SoundFont involved.  So any analysis using the logging files might be
+tedious.  Logging files are normally meant as a developer tool and not
+as a tool for the end user.
+
+
+%=========================
+\chapter{References}
+\label{section:references}
+%=========================
+
+\begingroup
+\renewcommand{\chapter}[2]{}%
+\bibliographystyle{plain}
+\begin{thebibliography}{SFTSpec06}
+
+    \bibitem[Polyphone]{reference:polyphoneEditor}
+      Triponney, Davy.\\
+      \textit{Polyphone SoundFont Editor}.\\
+      2025, \hyperlink{https://www.polyphone.io/}
+
+    \bibitem[PyRegExp]{reference:pythonRegExp}
+      Python Software Foundation.\\
+      \textit{Python: re - Regular expression operations}.\\
+      2025, \hyperlink{https://docs.python.org/3/library/re.html}
+
+    \bibitem[SFTSpec06]{reference:soundFontSpecification}
+      E-mu Systems.\\
+      \textit{SoundFont\textsuperscript{®} Technical Specification}.\\
+      February 2006, \hyperlink{http://www.synthfont.com/sfspec24.pdf}
+
+    \bibitem[SoundFontTools]{reference:soundFontToolsRepository}
+      Tensi, Thomas.\\
+      \textit{\sfTools}\\
+      \hyperlink{\gitPluginPath}
+
+    \bibitem[UML17]{reference:unifiedModelingLanguage}
+      Object Management Group.\\
+      \textit{Unified Modeling Language - v2.5.1}.\\
+      2017, \hyperlink{http://www.omg.org/spec/UML/}
+
+\end{thebibliography}
+\endgroup
+
+
+%########
+\appendix
+%########
+
+
+%=======================
+\chapter{Glossary}
+\label{section:glossary}
+%=======================
+
+\begin{ttGlossary}
+
+    \item [chunk]
+        a section within a \glossaryLink{RIFF} file describing some
+        object or an object list, typically characterized by a
+        four-letter code; chunks form a tree structure and hence can
+        be used to describe complex object structures
+
+    \item [data point]
+        a single sampled value at a specific point in a time raster
+        within a \glossaryLink{sample}
+
+    \item [generator]
+        a synthesizer parameter within a \glossaryLink{zone} with
+        either a fixed value or a value controlled by one or several
+        \glossaryLink{modulator}s
+
+    \item [global zone]
+        a \glossaryLink{zone} whose generators and modulators affect
+        all other zones within the containing object
+
+    \item [instrument]
+        a collection of \glossaryLink{zone}s which represents the
+        sound of a single musical instrument or sound effect set
+
+    \item [modulator]
+        a function of two \glossaryLink{modulator source}s each
+        transformed by a simple unit-interval mapping, multiplied by a
+        factor with an optional trailing absolute value transformation
+        and finally changing some \glossaryLink{generator} by the
+        resulting value
+
+    \item [modulator source]
+        a typically varying input parameter for controlling the sound
+        synthesis like e.g. the key number pressed, the key velocity,
+        some MIDI controller value etc.; is used as an input of a
+        \glossaryLink{modulator}
+
+    \item [non-global zone]
+        a \glossaryLink{zone} referencing a \glossaryLink{sample} or
+        \glossaryLink{instrument} typically activated for some key or
+        velocity range (or both)
+
+    \item [preset]
+        an object within a \glossaryLink{SoundFont} collecting several
+        \glossaryLink{instrument}s together to be sounded for a
+        particular MIDI bank and preset number; within a
+        SoundFont it is technically represented by a PHDR
+        \glossaryLink{chunk}
+
+    \item [RIFF]
+        a file format introduced by Microsoft and IBM and being an
+        abbreviation for ``Resource Interchange File Format''; RIIF
+        files are binary files consisting of a hierarchy of
+        self-identifying \glossaryLink{chunk}s
+
+    \item [sample]
+        a wave form used for constructing \glossaryLink{instrument}s in
+        a \glossaryLink{SoundFont} consisting of several
+        \glossaryLink{data point}s giving the amplitudes; within a
+        SoundFont it is technically represented by a SHDR
+        \glossaryLink{chunk}
+
+    \item [sample data point]
+        \glossaryLink{data point}
+
+    \item [soundfont, SoundFont]
+        a registered trademark of Creative Technology, Ltd. and a
+        specification of a file format for sample-based synthesis for
+        MIDI containing definitions for \glossaryLink{sample}s,
+        \glossaryLink{instrument}s and \glossaryLink{preset}s as well
+        as their interconnection; the file format is based on the
+        \glossaryLink{RIFF} specification and consists of
+        \glossaryLink{chunks}s describing the above objects
+
+    \item [zone]
+        a substructure of an \glossaryLink{instrument} or a
+        \glossaryLink{preset} containing either global articulation
+        data (a \glossaryLink{global zone} or articulation data
+        defined to play over certain key numbers and velocities (a
+        \glossaryLink{non-global zone}); within a SoundFont a zone is
+        technically represented by a PBAG or IBAG \glossaryLink{chunk}
+        referencing data in PMOD, PGEN, IMOD and IGEN chunks
+
+\end{ttGlossary}
+
+
+%========================================
+\chapter{Configuration File Overview}
+\label{section:configurationFileOverview}
+%========================================
+
+For some of the tools processing is defined by a configuration file.
+The name of this file is given as a mandatory parameter for that
+program.
+
+Although one can define all settings in a single configuration file,
+configuration files can include other files for common definitions.
+
+
+%------------------------------------
+\section{Configuration File Location}
+%------------------------------------
+
+The configuration file(s) are searched for in the following locations
+in the given order:
+\begin{itemize}
+
+  \item the current directory
+
+  \item the directory ~/.pythonSettings within the user's home directory
+
+  \item the directory config and ../config relative to the directory
+        of the python program files
+
+\end{itemize}
+
+
+%--------------------------------------
+\section{Configuration File Syntax}
+\label{section:configurationFileSyntax}
+%--------------------------------------
+
+Each configuration file has a simple line-oriented syntax as follows:
+\begin{itemize}
+
+  \item Leading and trailing whitespace in a line is ignored.
+        Other whitespace is only interpreted as token separator.
+
+  \item A line starting with a comment marker ``{\tt -\,-}''
+        (double-dash) is ignored.
+
+  \item Each relevant line starts with an identifier followed by an
+        equal sign and the associated value.  The associated value may
+        be an integer, a decimal, a boolean or a string.  By this
+        assignment the value is associated with the variable given by
+        the identifier.  A subsequent assignment to the same
+        variable will replace that value.
+
+  \item An identifier is a sequence of lower- and uppercase letters or
+        underscores and signifies a variable.  One may define such
+        variables arbitrarily.
+
+  \item Several physical lines are collected into a single logical
+        value assignment line until either an empty line (with only
+        whitespace) or a new assigment line is encountered.
+
+  \item A line may end with a continuation marker ``\bsl''.  That
+        marker is discarded and the line is combined into the previous
+        logical assignment line (if any). That marker is only needed
+        in specific circumstances, because the algorithms tries to
+        combine lines intelligently.
+
+  \item An integer literal is a digit sequence, a decimal value is a
+        digit sequence with at most one decimal point, a boolean value
+        is either the string ``true'' or ``false'' and a string value is
+        a character sequence enclosed by double quotes.  Two double
+        quotes within a string are interpreted as a double quote
+        character.
+
+  \item When a variable identifier occurs on the right hand side of an
+        assignment, it is \emph{immediately} replaced by its
+        associated value.  If there is none, this is an error.  The
+        processing is strictly sequential: the use of an identifier
+        \emph{must occur after its definition}.  It is okay to use an
+        identifier in its own redefinition or to have more than one
+        definitions of an identifier.
+
+  \item A sequence of adjacent string literals or variables with
+        string contents are concatenated into a single string value.
+
+  \item A line starting with ``INCLUDE'' followed by a string
+        specifies the name of a file to be included in place.
+
+  \item As a convention sets have comma-separated string values and
+        maps are strings with a leading and trailing brace and key and
+        values separated by a colon.  White space within those strings
+        is not significant except when it is itself part of a value
+        string enclosed in single quotation marks.
+
+  \item It is helpful to distinguish auxiliary variables from those
+        used by the program.  As a simple convention in this document
+        we prefix auxiliary variables with an underscore (but any
+        convention ---~even none~--- is fine).
+
+\end{itemize}
+
+Assume for an example the following ---~not very
+meaningful~---definitions in two files ``test.text'' and
+``config.txt'':
+
+\begin{configurationFileCode}
+  -- test.txt file to be included elsewhere
+  _suppressedGeneratorKinds = "vibLfoToPitch", "modEnvToPitch", "initialFilterFc"
+  rule_presetModulators_isActive = false
+  standardReplacement = "'(\w+) Bass' : 'BAS: \1',"
+\end{configurationFileCode}
+
+\begin{configurationFileCode}
+  -- config.txt file including test file
+  INCLUDE "test.txt"
+  rule_presetModulators_isActive = true
+  instrumentNameReplacementMap = "{" standardReplacement "}"
+  rule_instrumentModulators_excludedGeneratorKindList =
+      [ _suppressedGeneratorKinds, "releaseVolEnv" ]
+\end{configurationFileCode}
+
+leads to the following overall variable settings (when all strings are
+expanded accordingly):
+
+\begin{verbatimText}
+  rule_instrumentModulators_excludedGeneratorKindList =
+      "[vibLfoToPitch, modEnvToPitch, initialFilterFc, releaseVolEnv]"
+  rule_presetModulators_isActive = true
+  standardReplacement = "'(\w+) Bass' : 'BAS: \1',"
+  _suppressedGeneratorKinds = "vibLfoToPitch, modEnvToPitch, initialFilterFc"
+  instrumentNameReplacementMap = "{'(\w+) Bass' : 'BAS: \1',}"
+\end{verbatimText}
+
+
+%=============================
+\chapter{SoundFont UML Model}
+\label{section:soundFontModel}
+%=============================
+
+The internal model of a SoundFont is given in this chapter by a model
+in the Unified Modeling
+Language~\cite{reference:unifiedModelingLanguage} which is directly
+reflected in the JSON representation.
+
+
+%-----------------------------
+\UMLPackage{Elementary\_Types}
+%-----------------------------
+
+This packages contains the elementary types for each UML model like
+e.g. strings or numbers.
+
+
+%::::::::::::::::::::::::::::::::
+\UMLIntermediateHeading{Diagrams}
+%::::::::::::::::::::::::::::::::
+
+%.........................
+\UMLFigure{0.4}
+          {Elementary_Types_Overview-c0f518}
+          {Elementary Types - Overview}
+
+Elementary types ("primitive types") of the model are the following
+types:
+\begin{UMLItemize}
+
+   \item \UMLReference{Boolean}: for truth values that can be true or
+     false
+
+   \item \UMLReference{Byte}: for eight bit binary information,
+
+   \item \UMLReference{Integer}: for positive, zero and negative whole
+     numbers,
+
+   \item \UMLReference{Natural}: for positive and zero whole numbers,
+
+   \item \UMLReference{Real}: for floating point numbers (with
+     internally defined precision), and
+
+   \item \UMLReference{String}: for texts (of unspecified length).
+       
+\end{UMLItemize}
+
+
+%:::::::::::::::::::::::::::::::
+\vfill\pagebreak
+\UMLIntermediateHeading{Classes}
+%:::::::::::::::::::::::::::::::
+
+
+%.......................
+\UMLClassHeader{Boolean}
+%.......................
+
+A \UMLClassDefinition{Boolean} is a truth value (either true or
+false).
+
+
+%....................
+\UMLClassHeader{Byte}
+%....................
+
+A \UMLClassDefinition{Byte} is an eight-bit number used for binary
+data.
+
+
+%.......................
+\UMLClassHeader{Integer}
+%.......................
+
+An \UMLClassDefinition{Integer} is a whole number (either positive,
+zero or negative).
+
+
+%.......................
+\UMLClassHeader{Natural}
+%.......................
+
+A \UMLClassDefinition{Natural} is a whole number (either positive or
+zero).
+
+
+%....................
+\UMLClassHeader{Real}
+%....................
+
+A \UMLClassDefinition{Real} is a floating point number (with
+internally defined precision).
+
+
+%......................
+\UMLClassHeader{String}
+%......................
+
+A \UMLClassDefinition{String} is a sequence of ASCII-characters of
+unspecified length.
+
+
+%----------------------------
+\vfill\pagebreak
+\UMLPackage{SoundFont\_Types}
+%----------------------------
+
+This package contains all soundfont specific types.
+
+The described model is an \emph{abstraction} of soundfonts: it does
+not put any constraints on the range of some variables (e.g. the
+sample data point size or the number of modulators per zone).
+
+Technically those constraints are enforced by the file format used.
+
+
+%::::::::::::::::::::::::::::::::
+\UMLIntermediateHeading{Diagrams}
+%::::::::::::::::::::::::::::::::
+
+%.........................
+\UMLFigure{0.4}
+          {SoundFont_Types_Overview-5946d8}
+          {SoundFont Types - Overview}
+
+The soundfont types give information about general aspects of the
+soundfont and the characteristic sound data like samples, instruments
+and presets. The top-level types are:
+
+\begin{UMLItemize}
+
+    \item \UMLReference{SoundFont}: the SoundFont itself with a
+      \UMLReference{SoundFontHeader}, a list of
+      \UMLReference{SoundFontSample}s, a list of
+      \UMLReference{SoundFontInstrument}s, and a list of
+      \UMLReference{SoundFontPreset}s,
+    
+    \item \UMLReference{SoundFontHeader}: a structure capturing all
+      general data of the soundfont, like e.g. its name or version,
+         
+    \item \UMLReference{SoundFontSample}: a named sample referencing
+      binary data with the sample data points,
+
+    \item \UMLReference{SoundFontInstrument}: a named list of zones
+      each referencing at most one \UMLReference{SoundFontSample} and
+      defining synthesis parameters for them, and
+         
+    \item \UMLReference{SoundFontPreset}: a named list of zones each
+      referencing at most one \UMLReference{SoundFontInstrument} and
+      defining synthesis parameters for them.
+
+\end{UMLItemize}
+
+Note that this model does not contain technical types like e.g.\ bags.
+Those types are needed for the serialization of a soundfont to a file,
+but they are replaced in the conceptual model by lists of partner
+objects.
+
+%.........................
+\UMLFigure{0.4}
+          {SoundFont_Types_Global_SoundFont_Data-1f7a76}
+          {SoundFont Types - Global SoundFont Data}
+
+A \UMLReference{SoundFontHeader} has several attributes describing the
+soundfont:
+
+\begin{UMLItemize}
+
+    \item \UMLReference{soundEngine} gives the underlying sound engine
+      name,
+
+    \item \UMLReference{bankName} gives the name of the soundfont,
+
+    \item \UMLReference{romName} gives the name of the ROM for
+      ROM-based samples (and is considered obsolete and hence is
+      empty),
+
+    \item \UMLReference{creationDate} is a date string for the
+      creation date (or typically the last change date) of this
+      soundfont,
+      
+    \item \UMLReference{engineerNames} is a name list string for the
+      creators,
+      
+    \item \UMLReference{productName} describes a specific product for
+      which the soundfont is intended (typically empty),
+      
+    \item \UMLReference{copyright} is a copyright notice for this
+      soundfont,
+      
+    \item \UMLReference{comment} is some longer comment describing the
+      soundfont further,
+      
+    \item \UMLReference{toolNames} is the name list string for the
+      tools used for creating this soundfont,
+      
+    \item \UMLReference{specVersion} is the soundfont specification
+      version level to which the soundfont complies (either 2.01 or
+      2.04),
+      
+    \item \UMLReference{romVersion} is the required ROM version for
+      the samples in the soundfont (and is considered obsolete and
+      hence is normally empty).
+      
+\end{UMLItemize}
+
+%.........................
+\UMLFigure{0.4}
+          {SoundFont_Types_Named_and_Identified_Elements-6bf51b}
+          {SoundFont Types - Named and Identified Elements}
+
+There are two classes abstracting the fact of having an identification
+and a name:
+\begin{UMLItemize}
+
+    \item \UMLReference{SoundFontIdentifiedElement} is an object with
+      a string identification.
+
+    \item \UMLReference{SoundFontNamedElement} is an object with a
+      name string (and an identification).
+
+\end{UMLItemize}
+
+%.........................
+\UMLFigure{0.4}
+          {SoundFont_Types_Samples-a2a590}
+          {SoundFont Types - Samples}
+
+
+The wave forms in a soundfont are represented by
+\UMLReference{SoundFontSample} objects. Those samples reference data
+points giving the signal amplitudes and those are stored in a
+\UMLReference{SoundFontWaveData} object.
+
+Two attributes in the soundfont sample give the first and last data
+point position in the wave data list; it is also possible to specify a
+loop range in the sample.
+
+Additionally information about the sample rate, the intended original
+pitch, a tuning correction and the kind of sample is contained. A
+sample may also have a partner: then each one is responsible for one
+channel of a stereo playback.
+
+The single wave data object either has two or three byte data
+points. Those are stored in a byte list, where the data points of all
+samples are collected.
+
+%.........................
+\UMLFigure{0.4}
+          {SoundFont_Types_Zoned_Elements-565148}
+          {SoundFont Types - Zoned Elements}
+
+A \UMLReference{SoundFontZonedElement} encapsulates common
+characteristics of both a \UMLReference{SoundFontInstrument} and
+\UMLReference{SoundFontPreset}. Both have an optional global zone and
+a list of non-global zones (referencing other soundfont elements).
+
+Such a zoned element has a name and an identification (inherited from
+\UMLReference{SoundFontNamedElement}).
+
+A preset object has additional parameters: its preset number (given by
+bankNumber and programNumber) and some (so far unused) classification
+information given by libraryIndex, genreIndex and morphologyIndex.
+
+%.........................
+\UMLFigure{0.3}
+          {SoundFont_Types_Generators-72c32e}
+          {SoundFont Types - Generators}
+
+The \UMLReference{SoundFontGeneratorKind} enumeration describes all
+possible synthesizer parameters within a sound font zone.
+
+Each \UMLReference{SoundFontZone} has a generator map that maps
+generator kinds onto associated
+\UMLReference{SoundFontGeneratorAmount}. Each such amount has a
+nominal value (typically a real number and a unit given by a
+\UMLReference{SoundFont\-Generator\-Amount\-Unit}.
+
+For example, the amount for reverbEffectsSend has a percent unit and
+this will be represented by a trailing "\%" in the external
+representation, the amount for delayModLFO has a seconds unit with a
+trailing "s".
+
+%.........................
+\UMLFigure{0.3}
+          {SoundFont_Types_Modulators-9b4e55}
+          {SoundFont Types - Modulators}
+
+A \UMLReference{SoundFontModulator} object controls a generator in a
+sound font zone. It implements a function of two modulator sources
+both transformed to a range of 0 to 1 or -1 to 1 and then multiplied
+together. The resulting value is multiplied by a factor followed by an
+optional trailing absolute value transformation; this value finally
+changes some generator via the resulting value.
+
+A \UMLReference{SoundFontModulatorSource} references some controller:
+this can be a MIDI controller or some internal controller like
+e.g. the key number. That value is transformed to a range of of 0 to 1
+or -1 to 1, potentially mirrored and deformed by a concave/convex or
+switch function.
+
+
+%:::::::::::::::::::::::::::::::
+\vfill\pagebreak
+\UMLIntermediateHeading{Classes}
+%:::::::::::::::::::::::::::::::
+
+
+%.........................
+\UMLClassHeader{SoundFont}
+%.........................
+
+A \UMLClassDefinition{SoundFont} is the central object type and groups
+information about general aspects of the SoundFont ("header data" like
+e.g. the name and the author) and the characteristic sound data like
+samples, instruments and presets.
+
+It references all its subelements via composition, i.e. it owns those
+elements.
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{header}{SoundFontHeader}{%
+          the associated header of the soundfont}
+
+    \UMLAttribute{sampleList}{SoundFontSample [1..*]}{%
+          the list of samples in this soundfont}
+
+    \UMLAttribute{instrumentList}{SoundFontInstrument [0..1]}{%
+          the list of instruments in this soundfont}
+
+    \UMLAttribute{soundFontPreset}{SoundFontPreset [0..1]}{%
+          the soundfont where this preset belongs to}
+
+\end{UMLAttributesDerived}
+
+
+%........................................
+\UMLClassHeader{SoundFontGeneratorAmount}
+%........................................
+
+
+A \UMLClassDefinition{SoundFontGeneratorAmount} object describes the
+amount of some zone generator.
+
+The amount consists of a nominal value (which may be a real, a
+natural, a partner identification or a range pair) and a unit (hertz,
+cent, second, ...).
+
+For example, the generator kind "delayModLFO" has a nominal value kind
+"real" and a unit of "second".
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{nominal}{SoundFontGeneratorAmountNominal}{%
+        the nominal value of the generator amount}
+
+    \UMLAttribute{kind}{SoundFontGeneratorAmountUnit}{%
+        the kind of the generator amount}
+
+\end{UMLAttributesStandard}
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{zone}{SoundFontZone}{%
+        the sound font zone where this amount is used for some
+        generator}
+
+\end{UMLAttributesDerived}
+
+
+%...............................................
+\UMLClassHeader{SoundFontGeneratorAmountNominal}
+%...............................................
+
+A \UMLClassDefinition{SoundFontGeneratorAmountNominal} is a union type
+combining a real value, an identification string, a natural and a pair
+of two natural values (for range specifications).
+
+The nominal depends on the unit of the generator kind: e.g. a keyRange
+generator has a pair nominal value, a chorusEffectsSend generator has
+a real nominal value, an instrument generator has a string nominal
+value and a sampleModes generator has a natural nominal value.
+
+Each of the possible nominal values is optional: exactly one must be
+defined in a valid instance.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{realValue}{Real [0..1]}{%
+        the (optional) real nominal value}
+
+    \UMLAttribute{stringValue}{String [0..1]}{%
+        the (optional) string nominal value}
+
+    \UMLAttribute{naturalValue}{Natural [0..1]}{%
+        the (optional) natural nominal value}
+
+    \UMLAttribute{pairValue}{Natural [0..2]}{%
+        the (optional) pair nominal value; only multiplicities 0 and 2
+        are allowed}
+
+\end{UMLAttributesStandard}
+
+\begin{UMLRules}
+
+    \UMLRule{exactly one variant is active}{%
+             exactly one of those conditions is true:
+             multiplicity(realValue) = 1, multiplicity(stringValue) = 1,
+             multiplicity(stringValue) = 1, multiplicity(pairValue) = 2}
+
+\end{UMLRules}
+
+
+%............................................
+\UMLClassHeader{SoundFontGeneratorAmountUnit}
+%............................................
+
+The \UMLClassDefinition{SoundFontGeneratorAmountUnit} enumeration type
+gives the possible unit for generator amounts.
+
+For example, the amount for reverbEffectsSend has a percent unit, the
+amount for delayModLFO has a seconds unit.
+
+\begin{UMLEnumerationLiterals}
+
+    \UMLEnumerationLiteral{cent}
+    \UMLEnumerationLiteral{constant}
+    \UMLEnumerationLiteral{constantForInstrument}
+    \UMLEnumerationLiteral{constantForPreset}
+    \UMLEnumerationLiteral{decibel}
+    \UMLEnumerationLiteral{decibelAttenuation}
+    \UMLEnumerationLiteral{hertz}
+    \UMLEnumerationLiteral{pair}
+    \UMLEnumerationLiteral{percent}
+    \UMLEnumerationLiteral{sampleMode}
+    \UMLEnumerationLiteral{second}
+
+\end{UMLEnumerationLiterals}
+
+
+%......................................
+\UMLClassHeader{SoundFontGeneratorKind}
+%......................................
+
+The \UMLClassDefinition{SoundFontGeneratorKind} enumeration type
+covers all kinds of generators in a soundfont.
+
+They are ordered here in specification order.
+
+\begin{UMLEnumerationLiterals}
+
+    \UMLEnumerationLiteral{startAddrsOffset}
+    \UMLEnumerationLiteral{endAddrsOffset}
+    \UMLEnumerationLiteral{startLoopAddrsOffset}
+    \UMLEnumerationLiteral{endLoopAddrsOffset}
+    \UMLEnumerationLiteral{startAddrsCoarseOffset}
+    \UMLEnumerationLiteral{modLfoToPitch}
+    \UMLEnumerationLiteral{vibLfoToPitch}
+    \UMLEnumerationLiteral{modEnvToPitch}
+    \UMLEnumerationLiteral{initialFilterFc}
+    \UMLEnumerationLiteral{initialFilterQ}
+    \UMLEnumerationLiteral{modLfoToFilterFc}
+    \UMLEnumerationLiteral{modEnvToFilterFc}
+    \UMLEnumerationLiteral{endAddrsCoarseOffset}
+    \UMLEnumerationLiteral{modLfoToVolume}
+    \UMLEnumerationLiteral{unused1}
+    \UMLEnumerationLiteral{chorusEffectsSend}
+    \UMLEnumerationLiteral{reverbEffectsSend}
+    \UMLEnumerationLiteral{pan}
+    \UMLEnumerationLiteral{unused2}
+    \UMLEnumerationLiteral{unused3}
+    \UMLEnumerationLiteral{unused4}
+    \UMLEnumerationLiteral{delayModLFO}
+    \UMLEnumerationLiteral{freqModLFO}
+    \UMLEnumerationLiteral{delayVibLFO}
+    \UMLEnumerationLiteral{freqVibLFO}
+    \UMLEnumerationLiteral{delayModEnv}
+    \UMLEnumerationLiteral{attackModEnv}
+    \UMLEnumerationLiteral{holdModEnv}
+    \UMLEnumerationLiteral{decayModEnv}
+    \UMLEnumerationLiteral{sustainModEnv}
+    \UMLEnumerationLiteral{releaseModEnv}
+    \UMLEnumerationLiteral{keynumToModEnvHold}
+    \UMLEnumerationLiteral{keynumToModEnvDecay}
+    \UMLEnumerationLiteral{delayVolEnv}
+    \UMLEnumerationLiteral{attackVolEnv}
+    \UMLEnumerationLiteral{holdVolEnv}
+    \UMLEnumerationLiteral{decayVolEnv}
+    \UMLEnumerationLiteral{sustainVolEnv}
+    \UMLEnumerationLiteral{releaseVolEnv}
+    \UMLEnumerationLiteral{keynumToVolEnvHold}
+    \UMLEnumerationLiteral{keynumToVolEnvDecay}
+    \UMLEnumerationLiteral{instrument}
+    \UMLEnumerationLiteral{reserved1}
+    \UMLEnumerationLiteral{keyRange}
+    \UMLEnumerationLiteral{velRange}
+    \UMLEnumerationLiteral{startLoopAddrsCoarseOffset}
+    \UMLEnumerationLiteral{keynum}
+    \UMLEnumerationLiteral{velocity}
+    \UMLEnumerationLiteral{initialAttenuation}
+    \UMLEnumerationLiteral{reserved2}
+    \UMLEnumerationLiteral{endLoopAddrsCoarseOffset}
+    \UMLEnumerationLiteral{coarseTune}
+    \UMLEnumerationLiteral{fineTune}
+    \UMLEnumerationLiteral{sampleID}
+    \UMLEnumerationLiteral{sampleModes}
+    \UMLEnumerationLiteral{reserved3}
+    \UMLEnumerationLiteral{scaleTuning}
+    \UMLEnumerationLiteral{exclusiveClass}
+    \UMLEnumerationLiteral{overridingRootKey}
+    \UMLEnumerationLiteral{unused5}
+    \UMLEnumerationLiteral{endOper}
+
+\end{UMLEnumerationLiterals}
+
+
+%...............................
+\UMLClassHeader{SoundFontHeader}
+%...............................
+
+A \UMLClassDefinition{SoundFontHeader} contains the general
+information about the soundfont, like e.g. the name of the soundfont,
+the author or the SoundFont standard version used for the file
+containing the data.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{specVersion}{SoundFontVersion}{%
+        the version supported by this soundfont (e.g. "2.01")}
+
+    \UMLAttribute{soundEngine}{String}{%
+        the underlying sound engine name (e.g. "E-mu 10K2")}
+    
+    \UMLAttribute{bankName}{String}{%
+        the name of this soundfont}
+    
+    \UMLAttribute{romName}{String [0..1]}{%
+        the name of the required ROM for the samples in the soundfont
+        (if applicable); normally obsolete and hence empty}
+    
+    \UMLAttribute{romVersion}{SoundFontVersion}{%
+        the required ROM version for the samples in the soundfont (if
+        applicable); normally obsolete and hence empty}
+    
+    \UMLAttribute{creationDate}{String [0..1]}{%
+        the date string for the creation date (or typically the last
+        change date) of this soundfont}
+
+    \UMLAttribute{engineerNames}{String [0..1]}{%
+        the name list string for the creators}
+
+    \UMLAttribute{productName}{String [0..1]}{%
+        the name of a specific product for which the soundfont is
+        intended (typically empty)}
+
+    \UMLAttribute{copyright}{String [0..1]}{%
+        a string specifying the copyright for the soundfont}
+
+    \UMLAttribute{comment}{String [0..1]}{%
+        a longer comment describing the soundfont further}
+
+    \UMLAttribute{toolNames}{String [0..1]}{%
+        the name list string for the tools used for creating this
+        soundfont}
+
+\end{UMLAttributesStandard}
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{soundFont}{SoundFont}{%
+        the soundfont where this header belongs to}
+
+\end{UMLAttributesDerived}
+
+
+%..................................................
+\UMLClassHeaderAbstract{SoundFontIdentifiedElement}
+%..................................................
+
+A \UMLClassDefinition{SoundFontIdentifiedElement} is an element with
+an externally visible identification.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{identification}{String}{%
+        a identification for that object; can be a UUID or some
+        readable identification}
+
+\end{UMLAttributesStandard}
+
+
+%...........................................
+\UMLClassHeader{SoundFontInstrument}
+\UMLInheritanceClause{SoundFontZonedElement}
+%...........................................
+
+A \UMLClassDefinition{SoundFontInstrument} object is a zoned element
+referencing samples in the non-global zones.
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{soundFont}{SoundFont}{%
+        the soundfont where this instrument belongs to}
+
+\end{UMLAttributesDerived}
+
+
+%..................................
+\UMLClassHeader{SoundFontModulator}
+%..................................
+
+A \UMLClassDefinition{SoundFontModulator} object represents a function
+of two modulator sources to a generator value.
+
+Each modulator source is transformed by a simple unit-interval mapping
+(possibly non-linear), multiplied by a factor with an optional
+trailing absolute value transformation giving a result value for
+finally changing some generator by that value.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{modulatorSourceA}{SoundFontModulatorSource}{%
+        the first modulator source}
+
+    \UMLAttribute{modulatorSourceB}{SoundFontModulatorSource}{%
+        the second modulator source}
+
+    \UMLAttribute{destinationGeneratorKind}{SoundFontModulatorSource}{%
+        the destination generator kind for this modulator}
+
+    \UMLAttribute{modulationAmount}{SoundFontGeneratorAmount}{%
+        the maximum amount this modulator will change destination
+        generator kind; the minimum amount is either -modulationAmount
+        or 0 depending on the modulator sources}
+
+    \UMLAttribute{transformationIsLinear}{Boolean}{%
+        tells whether the resulting modulation amount is either passed
+        through or has its absolute value calculated before}
+
+\end{UMLAttributesStandard}
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{zone}{SoundFontZone}{%
+        the sound font zone where this modulator is used for some
+        generator}
+
+\end{UMLAttributesDerived}
+
+
+%............................................
+\UMLClassHeader{SoundFontModulatorController}
+%............................................
+
+A \UMLClassDefinition{SoundFontModulatorController} object describes
+one controller in a modulator. It can be either a MIDI controller or
+an internal controller like the key number, the key velocity and a
+constant.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{isMidiController}{Boolean}{%
+        tells whether this controller is a MIDI controller (instead of
+        an internal controller)}
+
+    \UMLAttribute{midiControllerNumber}{Natural [0..1]}{%
+        the MIDI controller number (when isMidiController is true)}
+
+    \UMLAttribute{internalController}{SoundFontModulatorInternalController}{%
+        the internal controller (when isMidiController is false)}
+
+\end{UMLAttributesStandard}
+
+
+%...........................................
+\UMLClassHeader{SoundFontModulatorCurveKind}
+%...........................................
+
+The \UMLClassDefinition{SoundFontModulatorCurveKind} describes the
+different curve kinds for a modulator source transformation: linear,
+concave, convex and switch.
+
+\begin{UMLEnumerationLiterals}
+
+    \UMLEnumerationLiteral{linear}
+    \UMLEnumerationLiteral{concave}
+    \UMLEnumerationLiteral{convex}
+    \UMLEnumerationLiteral{switch}
+
+\end{UMLEnumerationLiterals}
+
+
+%....................................................
+\UMLClassHeader{SoundFontModulatorInternalController}
+%....................................................
+
+The \UMLClassDefinition{SoundFontModulatorInternalController} object
+describes a non-MIDI controller in a modulator. It can be constant,
+the key number, the key velocity, the poly or channel pressure or the
+pitch wheel.
+
+\begin{UMLEnumerationLiterals}
+
+    \UMLEnumerationLiteral{constant}
+    \UMLEnumerationLiteral{keyNumber}
+    \UMLEnumerationLiteral{keyVelocity}
+    \UMLEnumerationLiteral{polyPressure}
+    \UMLEnumerationLiteral{channelPressure}
+    \UMLEnumerationLiteral{pitchWheel}
+    \UMLEnumerationLiteral{pitchWheelSensitivity}
+    \UMLEnumerationLiteral{linkedModulator}
+
+\end{UMLEnumerationLiterals}
+
+
+%........................................
+\UMLClassHeader{SoundFontModulatorSource}
+%........................................
+
+A \UMLClassDefinition{SoundFontModulatorSource} object represents a
+controller for a modulator together with a transformation function
+described by a curve kind, an information about polarity and on the
+slope of that function.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{sourceModulator}{SoundFontModulatorController}{%
+        the controller used in this modulator source}
+
+    \UMLAttribute{hasDescendingDirection}{Boolean}{%
+        tells that the transformation function is descending}
+
+    \UMLAttribute{isUnipolar}{Boolean}{%
+        tells that the transformation function domain goes from 0 to 1
+        (instead of -1 to 1)}
+
+    \UMLAttribute{typeName}{SoundFontModulatorCurveKind}{%
+        tells the type of transformation function (linear, concave,
+        convex or switch)}
+
+\end{UMLAttributesStandard}
+
+
+%................................................
+\UMLClassHeaderAbstract{SoundFontNamedElement}
+\UMLInheritanceClause{SoundFontIdentifiedElement}
+%................................................
+
+A \UMLClassDefinition{SoundFontNamedElement} is an element with a name
+(and an identification inherited from SoundFontIdentifiedElement).
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{name}{String}{%
+        the name of that object; does not have to be unique, because
+        identification can be used for distinction}
+
+\end{UMLAttributesStandard}
+
+
+%...........................................
+\UMLClassHeader{SoundFontPreset}
+\UMLInheritanceClause{SoundFontZonedElement}
+%............................................
+
+A \UMLClassDefinition{SoundFontPreset} object is a zoned element
+referencing instruments in the non-global zones.
+
+Those instruments shall be sounded together for a particular MIDI bank
+and preset number.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{bankNumber}{Natural}{%
+        the bank number of that preset; practically
+        the maximum value specified by the MIDI standard is 128 (for a
+        drum bank), while 0 to 126 are used for normal banks and 127
+        is also reserved for drum banks}
+
+    \UMLAttribute{programNumber}{Natural}{%
+        the program number of that preset}
+
+    \UMLAttribute{libraryIndex}{Natural}{%
+        the library index of that preset; informally described by the
+        SoundFont specification, but never used in practice}
+
+    \UMLAttribute{genreIndex}{Natural}{%
+        the genre index of that preset; informally described by the
+        SoundFont specification, but never used in practice}
+
+    \UMLAttribute{morphologyIndex}{Natural}{%
+        the morphology index of that preset; informally described by
+        the SoundFont specification, but never used in practice}
+
+\end{UMLAttributesStandard}
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{soundFont}{SoundFont}{%
+        the soundfont where this preset belongs to}
+
+\end{UMLAttributesDerived}
+
+
+%.......................................
+\UMLClassHeader{SoundFontSample}
+\UMLInheritanceClause{SoundFontNamedElement}
+%.......................................
+
+A \UMLClassDefinition{SoundFontSample} represents a wave form used for
+constructing instruments in a soundfont.
+
+It consists of several data points giving the signal amplitudes and
+stored in a SoundFontWaveData object.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{sampleStartPosition}{Natural}{%
+        the index of the first sample data point into the data of the
+        wave data object}
+
+    \UMLAttribute{sampleEndPosition}{Natural}{%
+        the index of the first sample data point into the data of the
+        wave data object}
+
+    \UMLAttribute{loopStartPosition}{Natural}{%
+        the index of the first sample loop data point into the data of
+        the wave data object}
+
+    \UMLAttribute{loopEndPosition}{Natural}{%
+        the index of the last sample loop data point into the data of
+        the wave data object}
+
+    \UMLAttribute{sampleRate}{Natural}{%
+        the frequency to be used for playback of the data points}
+
+
+    \UMLAttribute{originalPitch}{Natural}{%
+        the MIDI note number describing the recorded pitch of the
+        sample (hence bounded by 127)}
+    
+    \UMLAttribute{pitchCorrection}{Integer}{%
+        the pitch correction in cents to bring the sample to the
+        intended pitch}
+
+    \UMLAttribute{sampleKind}{SoundFontSampleKind}{%
+        the sample kind of that sample}
+
+\end{UMLAttributesStandard}
+
+\begin{UMLAttributesDerived}
+     
+    \UMLAttribute{soundFont}{SoundFont}{%
+        the soundfont where this sample belongs to}
+
+    \UMLAttribute{partner}{SoundFontSample}{%
+        the partner sample for a single channel sample representing
+        the other channel}
+
+\end{UMLAttributesDerived}
+
+\begin{UMLRules}
+    \newcommand{\xx}[1]{\textrm{#1}}
+
+    \UMLRule{correct sample indices}{%
+             \(\xx{sampleStartPosition} \leq \xx{sampleEndPosition}\)}
+
+    \UMLRule{correct loop indices}{%
+             \(\xx{loopStartPosition} \leq \xx{loopEndPosition}\\
+               \land \xx{sampleStartPosition} \leq \xx{loopStartPosition}\\
+               \land \xx{loopEndPosition} \leq \xx{sampleEndPosition}\)}
+
+\end{UMLRules}
+
+
+%...................................
+\UMLClassHeader{SoundFontSampleKind}
+%...................................
+
+The \UMLClassDefinition{SoundFontSampleKind} tells the kind of sample:
+either this sample is given externally or resides in ROM (where the
+latter is considered obsolete).
+
+For both variants a sample may be a mono sample, the left or right
+channel of a stereo sample (with reference to a partner) or a "linked
+sample" not currently defined by the specification but intended for
+circular playback.
+
+\begin{UMLEnumerationLiterals}
+
+    \UMLEnumerationLiteral{monoSample}
+    \UMLEnumerationLiteral{rightSample}
+    \UMLEnumerationLiteral{leftSample}
+    \UMLEnumerationLiteral{linkedSample}
+    \UMLEnumerationLiteral{romMonoSample}
+    \UMLEnumerationLiteral{romRightSample}
+    \UMLEnumerationLiteral{romLeftSample}
+    \UMLEnumerationLiteral{romLinkedSample}
+
+\end{UMLEnumerationLiterals}
+
+
+%................................
+\UMLClassHeader{SoundFontVersion}
+%................................
+
+The \UMLClassDefinition{SoundFontVersion} object is a pair of two
+natural numbers specifying the major and minor version of some object.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{majorVersion}{Natural}{%
+        the major version part}
+
+    \UMLAttribute{minorVersion}{Natural}{%
+        the minor version part (where a two digit representation is
+        assumed with e.g. 4 meaning '04')}
+      
+\end{UMLAttributesStandard}
+
+
+%.................................
+\UMLClassHeader{SoundFontWaveData}
+%.................................
+
+The singleton \UMLClassDefinition{SoundFontWaveData} stores the sample
+data points referenced by all sample objects.
+
+Sample data points may either consist of two or three bytes per data
+point and those bytes are all stored in a byte list.
+
+\begin{UMLAttributesStandard}
+
+    \UMLAttribute{byteCountPerDataPoint}{Natural}{%
+        the number of bytes per data point}
+
+    \UMLAttribute{byteList}{Byte [0..*]}{%
+        the bytes for all data points}
+
+\end{UMLAttributesStandard}
+
+
+%.................................
+\UMLClassHeader{SoundFontZone}
+%.................................
+
+A \UMLClassDefinition{SoundFontZone} is part of an
+\UMLReference{SoundFontZonedElement} containing either global
+articulation data (a \emph{global zone}) or articulation data defined
+to play over certain key numbers and velocities (a \emph{non-global
+zone}).
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{globalZoneParent}{SoundFontZonedElement [0..1]}{%
+        the zoned element containing this zone as a global zone}
+
+    \UMLAttribute{nonGlobalZoneParent}{SoundFontZonedElement [0..1]}{%
+        the zoned element containing this zone as a non-global zone}
+
+    \UMLAttribute{generatorAmountMap}
+                 {\linebreak[4]\hspace*{1cm} SoundFontGeneratorKind%
+                  \UMLArrow SoundFontGeneratorAmount}{%
+        a partial map from generator kind to an associated amount;
+        those are the fixed values for the generator in the current
+        zone (but they may be modified by some modulator)}
+
+    \UMLAttribute{modulatorList}{SoundFontModulator [0..*]}{%
+        the list of modulators for that zone}
+
+\end{UMLAttributesDerived}
+
+
+%.............................................
+\UMLClassHeaderAbstract{SoundFontZonedElement}
+\UMLInheritanceClause{SoundFontNamedElement}
+%.............................................
+
+A \UMLClassDefinition{SoundFontZonedElement} is an object containing a
+global zone and a list of non-global zones referencing some partner
+object.
+
+It is the supertype of both \UMLReference{SoundFontInstrument} and
+\UMLReference{SoundFontPreset}.
+
+
+\begin{UMLAttributesDerived}
+
+    \UMLAttribute{zoneList}{SoundFontZone [0..*]}{%
+        the list of non-global zones for this element}
+
+    \UMLAttribute{globalZone}{SoundFontZone [0..1]}{%
+        the associated global zone (if any)}
+
+\end{UMLAttributesDerived}
+
+
+%=========================
+\chapter{Release Changes}
+\label{section:releaseChanges}
+%=========================
+
+\begin{itemize}
+  \item Version 0.1 (2025-11): initial version
+\end{itemize}
+
+\end{document}
