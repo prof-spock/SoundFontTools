@@ -37,4 +37,4 @@ executables on your platform.
 
 The detailed manual is available *[here][reference:manual]*.
 
-[reference:manual]: ./soundFontTools-documentation.pdf
+[reference:manual]: https://raw.githubusercontent.com/prof-spock/SoundFontTools/main/soundFontTools-documentation.pdf

@@ -39,6 +39,7 @@ from multimedia.midi.soundfont import \
 # Abbreviations
 #====================
 
+ODFFI = OneDimensionalFunctionFromIntervals
 SFGA = SoundFontGeneratorAmount
 SFGK = SoundFontGeneratorKind
 
@@ -369,8 +370,7 @@ class _SoundFontAnalyser:
                       objectKind, objectName, generatorKindString,
                       controllingParameter, intervalFunction)
 
-        approximationResult = \
-            OneDimensionalFunctionFromIntervals.approximate(intervalFunction)
+        approximationResult = ODFFI.approximate(intervalFunction)
         curveKind, functionDistance, factor, offset, isUnipolar, \
             isAbsolute, isAscending = approximationResult.asTuple()
         evaluationMessage = None
@@ -413,7 +413,6 @@ class _SoundFontAnalyser:
                      + " factor = %.3f (=> %s), isAbsolute = %s)"
                      + " and offset = %.3f; with an overall function"
                      + " distance of %.4f, new function = %s")
-                ODFFI = OneDimensionalFunctionFromIntervals
                 newFunction = \
                     ODFFI.make(intervalFunction.domainValueList(),
                                factor, offset,
@@ -552,6 +551,7 @@ class _SoundFontAnalyser:
         Logging.trace(">>: objectKind = '%s', listCount = %d",
                       objectKind, len(zonedObjectList))
 
+        ODFFI.initialize()
         ruleName = "%sModulators" % objectKind
         valueGeneratorKindList = \
             _ruleNameToGeneratorKindListMap[ruleName]

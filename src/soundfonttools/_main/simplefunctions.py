@@ -42,10 +42,7 @@ _linearProc  = \
     lambda x : x
 
 # replace non-invertible staircase function by a slowly ascending
-# staircase
-#_switchProc  = (lambda x, isUnipolar:
-#                -1 if x < 0 else 0 if isUnipolar and x < 0.5 else 1)
-
+# invertible staircase
 _switchGradient = 1E-6
 _switchProc  = \
     (lambda x, isUnipolar:
@@ -53,6 +50,8 @@ _switchProc  = \
      else -1 + (1.0 + x) * _switchGradient if not isUnipolar
      else 2 * x * _switchGradient if x < 0.5
      else 1 - (2 - 2 * x) * _switchGradient)
+# the maximum natural value in a number function
+_maxNaturalXValue = 128
 
 #====================
 
@@ -87,7 +86,10 @@ def _transformXOntoRange (isUnipolar : Boolean,
        orientation of interpolation (when gradient is negative);
        ensure that the half-open intervals are correctly respected"""
 
-    lastDomainValue = iif(isUnipolar, 127/128, 63/64)
+    lastDomainValue = \
+        iif(isUnipolar,
+            (_maxNaturalXValue - 1) / _maxNaturalXValue,
+            (_maxNaturalXValue / 2 - 1) * 2 / _maxNaturalXValue)
     result = iif2(isAscending, x,
                   isUnipolar, lastDomainValue - x,
                   lastDomainValue - (x + 1))
@@ -137,14 +139,24 @@ class ModulatorFunctionKind (IntEnum):
 
 #====================
 
-# mapping from isUnipolar and modulator kind to associated
-# transformation proc
-_kindToTransformationProcMap = {
-    ModulatorFunctionKind.linear  : _linearProc,
-    ModulatorFunctionKind.concave : _concaveProc,
-    ModulatorFunctionKind.convex  : _convexProc,
-    ModulatorFunctionKind.switch  : _switchProc
-}
+def _kindToTransformation (curveKind : ModulatorFunctionKind,
+                           isUnipolar : Boolean) -> Callable:
+    """Maps <curveKind> and <isUnipolar> to associated transformation"""
+
+    Logging.trace(">>: curveKind = %s, isUnipolar = %s",
+                  curveKind, isUnipolar)
+
+    if curveKind == ModulatorFunctionKind.linear:
+        result = _linearProc
+    elif curveKind == ModulatorFunctionKind.concave:
+        result = _concaveProc
+    elif curveKind == ModulatorFunctionKind.convex:
+        result = _convexProc
+    else:
+        result = lambda x: _switchProc(x, isUnipolar)
+
+    Logging.trace("<<")
+    return result
 
 #====================
 # CLASS TYPES
@@ -154,7 +166,7 @@ _kindToTransformationProcMap = {
 class ApproximationResult:
     """Represents the result of an approximation of a function"""
 
-    kind        : ModulatorFunctionKind = None
+    curveKind   : ModulatorFunctionKind = None
     distance    : Real                  = 0.0
     factor      : Real                  = 0.0
     offset      : Real                  = 0.0
@@ -169,7 +181,7 @@ class ApproximationResult:
 
         clsName = self.__class__.__name__
         template = \
-            ("kind = %s, distance = %f, factor = %f, offset = %f,"
+            ("curveKind = %s, distance = %f, factor = %f, offset = %f,"
              + " isUnipolar = %s, isAbsolute = %s, isAscending = %s")
         st = "%s(%s)" % (clsName, template % self.asTuple())
         return st
@@ -192,7 +204,7 @@ class _Function:
     #--------------------
 
     def _at (self : Object,
-            domainValue : Object) -> Object:
+             domainValue : Object) -> Object:
         """Returns value at <domainValue> (without logging)"""
 
         return self._dataMap.get(domainValue)
@@ -228,7 +240,7 @@ class _Function:
         """Returns string representation of <self>"""
 
         clsName = self.__class__.__name__
-        st = "%s(data = %s)" % (clsName, self.asRawString())
+        st = "%s(%s)" % (clsName, self.asRawString())
         return st
 
     #--------------------
@@ -352,7 +364,7 @@ class _Function:
     #--------------------
 
     def itemList (self : Object) -> PairList:
-        """Returns the list of all values"""
+        """Returns the list of all (key, value)-pairs"""
 
         Logging.trace(">>")
 
@@ -401,63 +413,21 @@ class _Function:
 #====================
 
 class OneDimensionalFunctionFromNumbers (_Function):
-    """A one dimensional function from one number variable to a real
-       value"""
+    """A one dimensional discrete function from one number variable to
+       a real value; the domain is either a subset of the range [0, 1)
+       or a subset of [-1, 1)"""
 
     #--------------------
     # EXPORTED FEATURES
     #--------------------
 
     def __init__ (self : Object):
-        """Sets up a one-dimensional function from intervals to some
-           real value"""
+        """Sets up a one-dimensional function from real argument to
+           some real value"""
 
         Logging.trace(">>")
         super().__init__()
         Logging.trace("<<")
-
-    #--------------------
-
-    @classmethod
-    def make (cls : Class,
-              domainValueList : RealList,
-              factor : Real,
-              offset : Real,
-              kind : ModulatorFunctionKind,
-              isAbsolute : Boolean,
-              isAscending : Boolean) -> Object:
-        """Makes a number function for <domainValueList> with
-           <factor>, <offset> using characteristics <kind> and
-           <isAbsolute> and <isAscending>"""
-
-        Logging.trace(">>: domainValueList = %s,"
-                      + " factor = %.3f, offset = %.3f,"
-                      + " kind = %s, isAbsolute = %s, isAscending = %s",
-                      domainValueList, factor, offset,
-                      kind, isAbsolute, isAscending)
-
-        result = cls()
-        isUnipolar = domainValueList[0] >= 0.0
-
-        for x in domainValueList:
-            effectiveX = \
-                _transformXOntoRange(isUnipolar, isAscending, x)
-
-            if kind == ModulatorFunctionKind.linear:
-                pass
-            elif kind == ModulatorFunctionKind.concave:
-                effectiveX = _concaveProc(effectiveX)
-            elif kind == ModulatorFunctionKind.convex:
-                effectiveX = _convexProc(effectiveX)
-            elif kind == ModulatorFunctionKind.switch:
-                effectiveX = _switchProc(effectiveX, isUnipolar)
-
-            y = (abs(factor * effectiveX) + offset if isAbsolute
-                 else factor * effectiveX + offset)
-            result.setAt(x, y)
-
-        Logging.trace("<<: %s", result)
-        return result
 
     #--------------------
     # type conversion
@@ -473,7 +443,8 @@ class OneDimensionalFunctionFromNumbers (_Function):
             st += (iif(st == "", "", ", ")
                    + "%4.3f: %7.3f" % (domainValue, value))
 
-        st = "{ %s }" % st
+        st = iif(st == "", st, " %s " % st)
+        st = "{%s}" % st
         return st
 
     #--------------------
@@ -483,9 +454,10 @@ class OneDimensionalFunctionFromNumbers (_Function):
     def distance (self : Object,
                   other : Object) -> Real:
         """Returns root mean square error difference between <self>
-           and <other>"""
+           and <other>; handles different domains by just matching the
+           values by argument index"""
 
-        Logging.trace(">>")
+        Logging.trace(">>: self = %s, other = %s", self, other)
 
         domainValueListA = self.domainValueList()
         domainValueListB = other.domainValueList()
@@ -506,39 +478,165 @@ class OneDimensionalFunctionFromNumbers (_Function):
                       result, rootMeanSquareError, stdDev)
         return result
 
+#====================
+
+class OneDimensionalUnitIntervalFunction (OneDimensionalFunctionFromNumbers):
+    """A one dimensional discrete function from a real argument to a
+       real value; the domain is either a subset of the range [0, 1)
+       or a subset of [-1, 1)"""
+
     #--------------------
-    # transformation
+    # EXPORTED FEATURES
     #--------------------
 
-    def makeMirroredPartner (self : Object) -> Tuple:
-        """Returns bipolar partner function for <self> where the
-           function is shifted down such that the function touches the
-           x-axis for the mid value and then the left half is mirrored
-           at the x-axis; returns tuple of function and vertical
-           shift;if for some reason this cannot be done, none is
-           returned"""
+    #--------------------
+    # construction
+    #--------------------
 
-        Logging.trace(">>")
+    def __init__ (self : Object,
+                  isUnipolar : Boolean):
+        """Creates a unit interval function based on <isUnipolar>"""
 
-        result = (None, None)
-        domainValueList = self.domainValueList()
-        midX = 0.0
+        Logging.trace(">>: %s", isUnipolar)
+        super().__init__()
+        self.setUnipolar(isUnipolar)
+        Logging.trace("<<: %s", self)
 
-        if midX in domainValueList:
-            yOffset = self.at(midX)
-            partnerFunction = OneDimensionalFunctionFromNumbers()
+    #--------------------
 
-            for x, y in self.itemList():
-                y -= yOffset
-                y = -y if x < midX else y
-                partnerFunction.setAt(x, y)
+    def makeFromNumberFunction \
+            (self : Object,
+             numberFunction : OneDimensionalFunctionFromNumbers,
+             isUnipolar : Boolean,
+             isAscending : Boolean,
+             isAbsolute : Boolean,
+             curveKind : ModulatorFunctionKind):
+        """Sets <self> as a unit interval number function from
+           <numberFunction> using characteristics <isUnipolar>,
+           <isAscending>, <isAbsolute> and <curveKind>"""
 
-            result = (partnerFunction, yOffset)
+        Logging.trace(">>: numberFunction = %s,"
+                      + " isUnipolar = %s, isAscending = %s,"
+                      + " isAbsolute = %s, curveKind = %s",
+                      numberFunction, isUnipolar, isAscending,
+                      isAbsolute, curveKind)
 
-        Logging.trace("<<: function = %s, yOffset = %s",
-                      result[0], result[1])
+        cls = self.__class__
+
+        middleX = _maxNaturalXValue / 2
+        median = numberFunction.at(middleX)
+        median = iif(median is None, 0, median)
+
+        self.clear()
+        tempMap = {}
+
+        for x, y in numberFunction.itemList():
+            transformedX = cls.adaptX(isUnipolar, isAscending,
+                                      curveKind, x)
+            tempMap[x] = transformedX
+            effectiveY = \
+                iif2(not isAbsolute, y, x >= middleX, y, 2 * median - y)
+            self.setAt(transformedX, effectiveY)
+
+        Logging.trace("--: TRANSFORM = %r", tempMap)
+
+        Logging.trace("<<: %s", self)
+
+    #--------------------
+    
+    def makeRegressionFunction (self : Object,
+                                domainValueList : RealList,
+                                factor : Real,
+                                offset : Real,
+                                curveKind : ModulatorFunctionKind,
+                                isAbsolute : Boolean,
+                                isAscending : Boolean):
+        """Sets <self> as a unit interval number function for
+           <domainValueList> with <factor>, <offset> using
+           characteristics <curveKind>, <isAbsolute> and
+           <isAscending>"""
+
+        Logging.trace(">>: domainValueList = %s,"
+                      + " factor = %.3f, offset = %.3f, curveKind = %s,"
+                      + " isAbsolute = %s, isAscending = %s",
+                      domainValueList, factor, offset, curveKind,
+                      isAbsolute, isAscending)
+
+        cls = self.__class__
+        self.clear()
+        isUnipolar = self.isUnipolar
+
+        for x in domainValueList:
+            effectiveX = cls.adaptX(isUnipolar, isAscending, curveKind, x)
+            y = (abs(factor * effectiveX) + offset if isAbsolute
+                 else factor * effectiveX + offset)
+            self.setAt(x, y)
+
+        Logging.trace("<<: %s", self)
+
+    #--------------------
+    # type conversion
+    #--------------------
+
+    def asRawString (self : Object) -> String:
+        """Returns string representation of <self> without class
+           information"""
+
+        st = ("isUnipolar = %s, function = %s"
+              % (self.isUnipolar,
+                 OneDimensionalFunctionFromNumbers.asRawString(self)))
+        return st
+
+    #--------------------
+    # change
+    #--------------------
+
+    def setUnipolar (self : Object,
+                     isUnipolar : Boolean):
+        """Sets function to either unipolar or bipolar"""
+
+        Logging.trace(">>: %s", isUnipolar)
+        self.isUnipolar = isUnipolar
+        Logging.trace("<<")
+    
+    #--------------------
+    # utility functions
+    #--------------------
+
+    @classmethod
+    def adaptX (cls : Class,
+                isUnipolar : Boolean,
+                isAscending : Boolean,
+                curveKind : ModulatorFunctionKind,
+                x : Real) -> Real:
+        """Applies transformation given by <curveKind> with polarity
+           <isUnipolar> to <x> in the range [0, 127]
+           bringing it to the range [-1, 63/64] or [0, 127/128]"""
+
+        Logging.trace(">>: isUnipolar = %s, isAscending = %s,"
+                      + " curveKind = %s, x = %f",
+                      isUnipolar, isAscending, curveKind, x)
+
+        transformedX = x / _maxNaturalXValue
+        transformedX = iif(isUnipolar, transformedX, 2 * transformedX - 1)
+        transformedX = iif(isAscending, transformedX,
+                           iif(isUnipolar, 1 - transformedX, -transformedX))
+
+        transformationProc = _kindToTransformation(curveKind, isUnipolar)
+
+        if curveKind == ModulatorFunctionKind.linear:
+            transformedX = _linearProc(transformedX)
+        elif curveKind == ModulatorFunctionKind.concave:
+            transformedX = _concaveProc(transformedX)
+        elif curveKind == ModulatorFunctionKind.convex:
+            transformedX = _convexProc(transformedX)
+        elif curveKind == ModulatorFunctionKind.switch:
+            transformedX = _switchProc(transformedX, isUnipolar)
+
+        result = transformedX
+        Logging.trace("<<: %f", result)
         return result
-        
+    
 #====================
 
 class _Regression:
@@ -551,16 +649,16 @@ class _Regression:
 
     @classmethod
     def _fitLinear (cls : Class,
-                    function : OneDimensionalFunctionFromNumbers) -> Tuple:
+                    function : OneDimensionalUnitIntervalFunction) -> Tuple:
         """Does a linear fit on function and returns tuple of
-           parameters factor, offset and isAscending; factor
-           is none, when no fit can be done"""
+           parameters factor, offset; factor is none, when no fit can
+           be done"""
 
         Logging.trace(">>")
 
         domainValueList = function.domainValueList()
         valueList       = function.valueList()
-        factor, offset, isAscending = None, None, None
+        factor, offset = None, None
 
         n = len(domainValueList)
 
@@ -580,14 +678,11 @@ class _Regression:
                           + " factor = %f",
                           xBar, yBar, partialProduct, squaredSum, factor)
 
-            isAscending = factor >= 0.0
-            factor = abs(factor)
-            offset = yBar - xBar * factor
+            offset = yBar - factor * xBar
 
-        result = (factor, offset, isAscending)
+        result = (factor, offset)
 
-        Logging.trace("<<: factor = %s, offset = %s, isAscending = %s",
-                      factor, offset, isAscending)
+        Logging.trace("<<: factor = %s, offset = %s", factor, offset)
         return result
 
     #--------------------
@@ -596,40 +691,49 @@ class _Regression:
 
     @classmethod
     def fit (cls : Class,
-             function : OneDimensionalFunctionFromNumbers,
-             transformationProc : Callable) -> Tuple:
+             numberFunction : OneDimensionalFunctionFromNumbers,
+             isUnipolar : Boolean,
+             isAscending : Boolean,
+             isAbsolute : Boolean,
+             curveKind : ModulatorFunctionKind) -> Tuple:
         """Does a fit on function with x-values transformed by
-           <transformationProc>; returns tuple of parameters factor,
-           offset, and isAscending; factor is none, when no fit can be
-           done"""
+           <isUnipolar> and <curveKind> and y-values adapted by
+           <isAbsolute>; returns tuple of parameters factor and
+           offset; factor is None, when no fit can be done"""
 
-        Logging.trace(">>")
+        Logging.trace(">>: numberFunction = %s,"
+                      + " isUnipolar = %s, isAscending = %s,"
+                      + " isAbsolute = %s, curveKind = %s",
+                      numberFunction, isUnipolar, isAscending,
+                      isAbsolute, curveKind)
 
-        newFunction = OneDimensionalFunctionFromNumbers()
-        tempMap = {}
+        newFunction = OneDimensionalUnitIntervalFunction(isUnipolar)
+        newFunction.makeFromNumberFunction(numberFunction,
+                                           isUnipolar, isAscending,
+                                           isAbsolute, curveKind)
+        factor, offset = cls._fitLinear(newFunction)
 
-        for x, y in function.itemList():
-            transformedX = transformationProc(x)
-            tempMap[x] = transformedX
-            newFunction.setAt(transformedX, y)
+        if factor is not None and isAbsolute:
+            # change offset to median when this is an absolute
+            # function
+            middleX = _maxNaturalXValue / 2
+            median = numberFunction.at(middleX)
+            offset = iif(median is not None, median, offset)
 
-        Logging.trace("--: TRANSFORM = %r", tempMap)
-        result = cls._fitLinear(newFunction)
-        factor, offset, isAscending = result
+        result = (factor, offset)
 
-        Logging.trace("<<: factor = %s, offset = %s, isAscending = %s",
-                      factor, offset, isAscending)
+        Logging.trace("<<: factor = %s, offset = %s", factor, offset)
         return result
-
-#====================
-
-_ODFFN = OneDimensionalFunctionFromNumbers
 
 #====================
 
 class OneDimensionalFunctionFromIntervals (_Function):
     """A one dimensional function from one interval variable to a real
        value"""
+
+    # the list of possible input and output transformations consisting
+    # of <isUnipolar>, <isAscending>, <isAbsolute> and <curveKind>
+    _transformationKindList = []
 
     #--------------------
     # PRIVATE FEATURES
@@ -641,8 +745,8 @@ class OneDimensionalFunctionFromIntervals (_Function):
              approximationResultList : ObjectList) -> ApproximationResult:
         """Returns best approximation match by scanning
            <approximationResultList> returning a tuple of (factor,
-           offset, isAscending, kind, isAbsolute); sets factor to None
-           when approximation fails"""
+           offset, isAscending, curveKind, isAbsolute); sets factor to
+           None when approximation fails"""
 
         Logging.trace(">>: %r", approximationResultList)
 
@@ -650,16 +754,16 @@ class OneDimensionalFunctionFromIntervals (_Function):
         # in case some corresponding unipolar version is identified as
         # the best fit; then the version with a positive offset is
         # used (if required)
-        ambiguousKindList = (ModulatorFunctionKind.linear,
-                             ModulatorFunctionKind.switch)
+        ambiguousCurveKindList = (ModulatorFunctionKind.linear,
+                                  ModulatorFunctionKind.switch)
         isBipolarApproximation = \
             lambda a: (not a.isUnipolar
                        and not a.isAbsolute
-                       and a.kind in ambiguousKindList)
+                       and a.curveKind in ambiguousCurveKindList)
         firstResult = lambda x: None if len(x) == 0 else x[0]
         bipolarApproximationList = list(filter(isBipolarApproximation,
                                                approximationResultList))
-        bipolarApproximationMap = { bpa.kind : bpa
+        bipolarApproximationMap = { bpa.curveKind : bpa
                                     for bpa in bipolarApproximationList }
 
         if len(approximationResultList) == 0:
@@ -672,7 +776,8 @@ class OneDimensionalFunctionFromIntervals (_Function):
             # linear approximation with negative offset and possibly
             # replace it with corresponding bipolar result
             if result.isUnipolar and result.offset < 0:
-                partnerResult = bipolarApproximationMap.get(result.kind)
+                partnerResult = \
+                    bipolarApproximationMap.get(result.curveKind)
 
                 if partnerResult is None:
                     Logging.trace("--: no partner for unipolar"
@@ -688,6 +793,36 @@ class OneDimensionalFunctionFromIntervals (_Function):
 
         Logging.trace("<<: %s", result)
         return result
+
+    #--------------------
+
+    @classmethod
+    def initialize (cls : Class):
+        """Initializes list of transformation kinds"""
+
+        Logging.trace(">>")
+
+        kindList = cls._transformationKindList
+        
+        for isUnipolar in (True, False):
+            for isAbsolute in (False, True):
+                if isAbsolute and isUnipolar:
+                    # only consider absolute when bipolar
+                    continue
+
+                for curveKind in ModulatorFunctionKind:
+                    if (curveKind == ModulatorFunctionKind.unknown
+                        or (curveKind == ModulatorFunctionKind.switch
+                            and isAbsolute)):
+                        # unknown is skipped and switch does not
+                        # work for absolute value transformation
+                        continue
+                    else:
+                        transformationKind = \
+                            (isUnipolar, isAbsolute, curveKind)
+                        kindList.append(transformationKind)
+
+        Logging.trace("<<: %s", kindList)
 
     #--------------------
     # EXPORTED FEATURES
@@ -710,39 +845,26 @@ class OneDimensionalFunctionFromIntervals (_Function):
               offset : Real,
               isUnipolar : Boolean,
               isAscending : Boolean,
-              kind : ModulatorFunctionKind,
+              curveKind : ModulatorFunctionKind,
               isAbsolute : Boolean) -> Object:
         """Makes a interval function from <intervalList> containing
            pairs of non-negative byte values with <factor>, <offset>
-           using characteristics <isUnipolar>, <isAscending>, <kind>
-           and <isAbsolute>"""
+           using characteristics <isUnipolar>, <isAscending>,
+           <curveKind> and <isAbsolute>"""
 
         Logging.trace(">>: intervalList = %s,"
                       + " factor = %.3f, offset = %.3f,"
-                      + " isUnipolar = %s, isAscending = %s, kind = %s,"
+                      + " isUnipolar = %s, isAscending = %s, curveKind = %s,"
                       + " isAbsolute = %s",
                       intervalList, factor, offset,
-                      isUnipolar, isAscending, kind, isAbsolute)
+                      isUnipolar, isAscending, curveKind, isAbsolute)
 
         result = cls()
-        MFK = ModulatorFunctionKind
+        ODUIF = OneDimensionalUnitIntervalFunction
 
         for interval in intervalList:
-            x = _naturalMean(interval[0], interval[1])
-            x /= 128
-            originalX = x
-            x = iif(isUnipolar, x, 2 * x - 1)
-            x = _transformXOntoRange(isUnipolar, isAscending, x)
-
-            if kind == MFK.linear:
-                pass
-            elif kind == MFK.concave:
-                x = _concaveProc(x)
-            elif kind == MFK.convex:
-                x = _convexProc(x)
-            elif kind == MFK.switch:
-                x = _switchProc(x, isUnipolar)
-
+            originalX = _naturalMean(interval[0], interval[1])
+            x = ODUIF.adaptX(isUnipolar, isAscending, curveKind, originalX)
             y = offset + iif(isAbsolute, abs(factor * x), factor * x)
                  
             Logging.trace("--: originalX = %f, x = %f, y = %f",
@@ -774,19 +896,17 @@ class OneDimensionalFunctionFromIntervals (_Function):
 
     #--------------------
 
-    def toNumberFunction (self : Object,
-                          isUnipolar : Boolean = True) \
+    def toNumberFunction (self : Object) \
             -> OneDimensionalFunctionFromNumbers:
-        """Returns function from [0..1) or [-1..1) to real using the
+        """Returns function from real values to real using the
            intervals in the domain"""
 
-        Logging.trace(">>: %s, isUnipolar = %s", self, isUnipolar)
+        Logging.trace(">>: %s", self)
 
         result = OneDimensionalFunctionFromNumbers()
 
         for interval, y in self._dataMap.items():
-            for domainValue in range(interval[0], interval[1] + 1):
-                x = iif(isUnipolar, domainValue / 128, domainValue / 64 - 1)
+            for x in range(interval[0], interval[1] + 1):
                 result._setAt(x, y)
 
         Logging.trace("<<: %s", result)
@@ -801,63 +921,52 @@ class OneDimensionalFunctionFromIntervals (_Function):
                      intervalFunction : Object) -> ApproximationResult:
         """Approximate <intervalFunction> by soundfont modulator
            settings returning a tuple of (factor, offset, isAscending,
-           kind, isAbsolute); sets all entries of result to None when
+           curveKind, isAbsolute); sets all entries of result to None when
            approximation fails"""
 
         Logging.trace(">>")
 
-        unipolarFunction = intervalFunction.toNumberFunction(True)
-        bipolarFunction  = intervalFunction.toNumberFunction(False)
-        partnerFunction, bpOffset = bipolarFunction.makeMirroredPartner()
+        numberFunction = intervalFunction.toNumberFunction()
+        domainValueList = numberFunction.domainValueList()
 
-        functionList = [ unipolarFunction, bipolarFunction ]
-
-        if partnerFunction is not None:
-            functionList.append(partnerFunction)
-
+        # check whether function is ascending or descending by doing a
+        # linear regression
+        factor, _ = _Regression.fit(numberFunction, True, True, False,
+                                    ModulatorFunctionKind.linear)
+        isAscending = (factor > 0)
         approximationResultList = []
 
-        for i, function in enumerate(functionList):
-            hasUnipolarDomain = (i == 0)
-            isPartnerFunction = (i == 2)
-            Logging.trace("--: approximation for %spolar %s function",
-                          iif(hasUnipolarDomain, "uni", "bi"),
-                          iif(isPartnerFunction, "partner", "normal"))
-            domainValueList = function.domainValueList()
+        for isUnipolar, isAbsolute, curveKind in cls._transformationKindList:
+            Logging.trace("--: approximation for function as"
+                          + " %sscending, %spolar, %s, with transform %s",
+                          iif(isAscending, "a", "de"),
+                          iif(isUnipolar, "uni", "bi"),
+                          iif(isAbsolute, "absolute", "normal"),
+                          curveKind)
+            effectiveIsAscending = isAbsolute or isAscending
+            factor, offset = \
+                _Regression.fit(numberFunction,
+                                isUnipolar, effectiveIsAscending,
+                                isAbsolute, curveKind)
+            Logging.trace("--: %sfit for curve kind '%s'",
+                          iif(factor is None, "no ", ""),
+                          curveKind)
 
-            for kind, transformationProc \
-                    in _kindToTransformationProcMap.items():
-                Logging.trace("--: approximate for kind %s", kind)
+            if factor is not None:
+                calculatedFunction = \
+                    OneDimensionalUnitIntervalFunction(isUnipolar)
+                calculatedFunction \
+                    .makeRegressionFunction(domainValueList,
+                                            factor, offset, curveKind,
+                                            isAbsolute, effectiveIsAscending)
+                distance = numberFunction.distance(calculatedFunction)
 
-                if kind == ModulatorFunctionKind.switch:
-                    if isPartnerFunction:
-                        # switch does not work for absolute value
-                        # transformation
-                        continue
-                    else:
-                        transformationProc = \
-                            lambda x: _switchProc(x, hasUnipolarDomain)
-
-                factor, offset, isAscending = \
-                    _Regression.fit(function, transformationProc)
-
-                if factor is None:
-                    Logging.trace("--: no fit for kind %s", kind)
-                else:
-                    Logging.trace("--: fit for kind %s", kind)
-                    isAbsolute = isPartnerFunction
-                    offset = iif(isPartnerFunction, bpOffset, offset)
-                    calculatedFunction = \
-                        _ODFFN.make(domainValueList, factor, offset,
-                                    kind, isAbsolute, isAscending)
-                    distance = unipolarFunction.distance(calculatedFunction)
-
-                    if distance is not None:
-                        approximationResult = \
-                            ApproximationResult(kind, distance, factor,
-                                                offset, hasUnipolarDomain,
-                                                isAbsolute, isAscending)
-                        approximationResultList.append(approximationResult)
+                if distance is not None:
+                    approximationResult = \
+                        ApproximationResult(curveKind, distance, factor,
+                                            offset, isUnipolar,
+                                            isAbsolute, isAscending)
+                    approximationResultList.append(approximationResult)
 
         result = cls._findBestApproximationResult(approximationResultList)
 
