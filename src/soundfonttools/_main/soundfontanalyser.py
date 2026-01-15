@@ -370,9 +370,15 @@ class _SoundFontAnalyser:
                       objectKind, objectName, generatorKindString,
                       controllingParameter, intervalFunction)
 
-        approximationResult = ODFFI.approximate(intervalFunction)
-        curveKind, functionDistance, factor, offset, isUnipolar, \
-            isAbsolute, isAscending = approximationResult.asTuple()
+        # the modulation factor is always relative, hence we assume
+        # that we are in a preset zone
+        valueAdaptationProc = \
+            SFGA.wordFromRealProc(generatorKind, False)
+        approximationResult = \
+            ODFFI.approximate(intervalFunction, valueAdaptationProc)
+        curveKind, functionDistance, factor, adaptedFactor, offset, \
+            isUnipolar, isAbsolute, isAscending = \
+                approximationResult.asTuple()
         evaluationMessage = None
         maximumFunctionDistance = \
             _ConfigurationManager._maximumNormalizedRootMeanSquareError
@@ -387,24 +393,6 @@ class _SoundFontAnalyser:
                  % (objectName, generatorKindString,
                     functionDistance, maximumFunctionDistance))
         else:
-            isInstrument = objectKind == SoundFontObjectKind.instrument
-            factorAdaptationProc = \
-                SFGA.wordFromRealProc(generatorKind, isInstrument)
-
-            try:
-                adaptedFactor = factorAdaptationProc(factor)
-            except Exception as exception:
-                evaluationMessage = \
-                    (("%s: adaptation of factor %s for %s"
-                      + " was not possible")
-                     % (objectName, factor, generatorKindString))
-                adaptedFactor = None
-
-            if adaptedFactor is None or adaptedFactor <= 0:
-                evaluationMessage = ("%s: cannot use adapted factor %s for %s"
-                                     % (objectName,
-                                        adaptedFactor, generatorKindString))
-            else:
                 messageTemplate = \
                     ("data for generator kind '%s' can be provided by"
                      + " a global modulator"

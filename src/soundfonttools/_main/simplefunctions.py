@@ -22,6 +22,8 @@ from basemodules.simpletypes import \
 from basemodules.ttbase import iif, iif2, iif4
 
 #====================
+# Abbreviations
+#====================
 
 Interval     = Tuple
 IntervalList = ObjectList
@@ -166,13 +168,14 @@ def _kindToTransformation (curveKind : ModulatorFunctionKind,
 class ApproximationResult:
     """Represents the result of an approximation of a function"""
 
-    curveKind   : ModulatorFunctionKind = None
-    distance    : Real                  = 0.0
-    factor      : Real                  = 0.0
-    offset      : Real                  = 0.0
-    isUnipolar  : Boolean               = False
-    isAbsolute  : Boolean               = False
-    isAscending : Boolean               = False
+    curveKind     : ModulatorFunctionKind = None
+    distance      : Real                  = 0.0
+    factor        : Real                  = 0.0
+    adaptedFactor : Natural               = None
+    offset        : Real                  = 0.0
+    isUnipolar    : Boolean               = False
+    isAbsolute    : Boolean               = False
+    isAscending   : Boolean               = False
 
     #--------------------
 
@@ -181,8 +184,9 @@ class ApproximationResult:
 
         clsName = self.__class__.__name__
         template = \
-            ("curveKind = %s, distance = %f, factor = %f, offset = %f,"
-             + " isUnipolar = %s, isAbsolute = %s, isAscending = %s")
+            ("curveKind = %s, distance = %f, factor = %f,"
+             + " adaptedFactor = %s, offset = %f, isUnipolar = %s,"
+             + " isAbsolute = %s, isAscending = %s")
         st = "%s(%s)" % (clsName, template % self.asTuple())
         return st
 
@@ -740,6 +744,26 @@ class OneDimensionalFunctionFromIntervals (_Function):
     #--------------------
 
     @classmethod
+    def _convertRealToNatural (cls : Class,
+                               value : Real,
+                               valueAdaptationProc : Callable) -> Natural:
+        """Converts real value into a SoundFont natural storable as a
+           natural; returns None, when conversion is not possible"""
+
+        Logging.trace(">>: %f", value)
+
+        try:
+            result = valueAdaptationProc(value)
+        except Exception as exception:
+            Logging.trace("--: adaptation of %s was not possible", value)
+            result = None
+
+        Logging.trace("<<: %s", result)
+        return result
+
+    #--------------------
+
+    @classmethod
     def _findBestApproximationResult \
             (cls : Class,
              approximationResultList : ObjectList) -> ApproximationResult:
@@ -918,11 +942,14 @@ class OneDimensionalFunctionFromIntervals (_Function):
 
     @classmethod
     def approximate (cls : Class,
-                     intervalFunction : Object) -> ApproximationResult:
+                     intervalFunction : Object,
+                     valueAdaptationProc : Callable) -> ApproximationResult:
         """Approximate <intervalFunction> by soundfont modulator
-           settings returning a tuple of (factor, offset, isAscending,
-           curveKind, isAbsolute); sets all entries of result to None when
-           approximation fails"""
+           settings returning a tuple of (factor, adaptedFactor,
+           offset, isAscending, curveKind, isAbsolute) using
+           <valueAdaptationProc> for the transformation of factor and
+           offset to a natural value; sets all entries of result to
+           None when approximation fails"""
 
         Logging.trace(">>")
 
@@ -948,11 +975,19 @@ class OneDimensionalFunctionFromIntervals (_Function):
                 _Regression.fit(numberFunction,
                                 isUnipolar, effectiveIsAscending,
                                 isAbsolute, curveKind)
-            Logging.trace("--: %sfit for curve kind '%s'",
-                          iif(factor is None, "no ", ""),
-                          curveKind)
+            adaptedFactor = \
+                cls._convertRealToNatural(factor, valueAdaptationProc)
+            adaptedOffset = \
+                cls._convertRealToNatural(offset, valueAdaptationProc)
+            isOkay = True
 
-            if factor is not None:
+            for value, kind in ((adaptedFactor, "factor"),
+                                (adaptedOffset, "offset")):
+                if value is None:
+                    Logging.trace("--: cannot use adapted %s", kind)
+                    isOkay = False
+
+            if isOkay:
                 calculatedFunction = \
                     OneDimensionalUnitIntervalFunction(isUnipolar)
                 calculatedFunction \
@@ -964,8 +999,9 @@ class OneDimensionalFunctionFromIntervals (_Function):
                 if distance is not None:
                     approximationResult = \
                         ApproximationResult(curveKind, distance, factor,
-                                            offset, isUnipolar,
-                                            isAbsolute, isAscending)
+                                            adaptedFactor, offset,
+                                            isUnipolar, isAbsolute,
+                                            isAscending)
                     approximationResultList.append(approximationResult)
 
         result = cls._findBestApproximationResult(approximationResultList)
